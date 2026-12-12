@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DELTA FORCE - CENTRAL</title>
 <style>
@@ -149,20 +150,20 @@
 </head>
 <body>
 
-<div id="login">
+<div id="login"><form id="fLogin" method="post" action="#" onsubmit="event.preventDefault();document.getElementById('entrar').click();">
   <div class="marca"><div class="logo">DF</div><div><h2>CENTRAL DELTA FORCE</h2><div class="ajuda" style="margin:0">Acionamento e monitoramento</div></div></div>
   <div class="ajuda">Central completa no computador: acionar, acompanhar, conversar, fechar e emitir relatórios. Use o mesmo acesso de administrador do aplicativo.</div>
   <label>SEU NOME DE ADMINISTRADOR (ADMINISTRADOR, CENTRAL, RAMON... ou em branco = principal)</label>
-  <input id="nome" autocomplete="off">
+  <input id="nome" name="username" type="text" autocomplete="username">
   <label>SENHA</label>
-  <input id="senha" type="password" autocomplete="current-password">
+  <input id="senha" name="password" type="password" autocomplete="current-password">
   <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;margin-top:12px"><input type="checkbox" id="manter" style="width:auto"> Manter conectado neste computador (guarda só uma chave de acesso, nunca a senha)</label>
   <div class="erro" id="erroLogin"></div>
   <div style="display:flex; gap:10px; margin-top:6px">
-    <button id="entrar">ENTRAR</button>
-    <button class="sec" id="demo">VER DEMONSTRAÇÃO</button>
+    <button id="entrar" type="submit">ENTRAR</button>
+    <button class="sec" id="demo" type="button">VER DEMONSTRAÇÃO</button>
   </div>
-  <div class="ajuda">A senha fica só na memória desta página. Nada é gravado neste computador.</div>
+  <div class="ajuda">A senha fica só na memória desta página. Nada é gravado neste computador.</div></form>
 </div>
 
 <div id="app">
