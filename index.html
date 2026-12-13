@@ -222,6 +222,11 @@
         <input class="busca" id="vzTexto" style="margin:0" placeholder="Digite um comando: resumo, varredura, acionar fulano no remo betim, quem está disponível..." autocomplete="off">
         <button id="vzEnviar">ENVIAR</button><button class="sec" id="vzOuvir">OUVIR NO PC</button>
       </div>
+      <div class="cartao" id="vzVoz" style="margin-bottom:14px; display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+        <b style="font-size:12px">VOZ DA CENTRAL</b>
+        <select id="vzVozSel" style="flex:1; min-width:180px"></select>
+        <button class="sec" id="vzVozMais">MAIS RÁPIDA</button><button class="sec" id="vzVozMenos">MAIS LENTA</button><button id="vzVozTeste">TESTAR VOZ</button>
+      </div>
       <div class="cartao" id="vzLog"></div>
     </section>
   </main>
@@ -933,6 +938,11 @@ const INTENCOES = [
   { k: "ajuda", p: 1, f: ["ajuda", "ajude", "comandos", "o que voce faz", "o que voce sabe", "o que posso falar", "como funciona", "help", "exemplos"] },
   { k: "repete", p: 1, f: ["repete", "repita", "repetir", "de novo", "falar de novo", "nao entendi", "o que voce disse"] },
   { k: "oi", p: 1, f: ["oi", "ola", "bom dia", "boa tarde", "boa noite", "tudo bem", "e ai", "alo", "me ouve", "esta me ouvindo", "esta ai", "voce esta ai", "teste de som", "testando", "ouvindo"] },
+  { k: "trocarvoz", p: 9, f: ["trocar voz", "mudar voz", "troca a voz", "muda a voz", "mude a voz", "troque a voz", "troque voz", "outra voz", "voz diferente", "nao gostei da voz", "nao gosto da voz", "trocar a voz", "mudar a voz"] },
+  { k: "vozfem", p: 9, f: ["voz feminina", "voz de mulher", "voz da maria", "voz mulher"] },
+  { k: "vozmasc", p: 9, f: ["voz masculina", "voz de homem", "voz do daniel", "voz homem"] },
+  { k: "devagar", p: 9, f: ["falar mais devagar", "fala mais devagar", "fale mais devagar", "mais devagar", "voz mais lenta", "mais lento"] },
+  { k: "rapido", p: 9, f: ["falar mais rapido", "fala mais rapido", "fale mais rapido", "mais rapido", "voz mais rapida"] },
   { k: "mudo", p: 5, f: ["silencio", "fica quieto", "fique quieto", "mudo", "parar de falar", "para de falar", "cala"] },
   { k: "fala", p: 5, f: ["pode falar", "volta a falar", "voltar a falar", "ativar voz", "liga a voz", "ligar voz"] }
 ];
@@ -1127,6 +1137,11 @@ async function tratar(original, rowId) {
     case "ajuda": return { estado: "CONCLUIDO", resp: AJUDA };
     case "repete": return { estado: "CONCLUIDO", resp: Voz.ultimaResp || "Ainda não falei nada." };
     case "oi": return { estado: "CONCLUIDO", resp: "Central no ar. Pode falar." };
+    case "trocarvoz": { const pt = vozesPt(); if (!pt.length) return { estado: "ERRO", resp: "Este computador só tem uma voz instalada." }; const at = escolherVoz(); const i = pt.findIndex(x => at && x.name === at.name); const v = pt[(i + 1) % pt.length]; salvarPrefVoz({ nome: v.name }); return { estado: "CONCLUIDO", resp: "Pronto. Agora estou falando com a voz " + nomeCurto(v) + ". Se não gostar, diga trocar voz de novo." }; }
+    case "vozfem": { const v = vozesPt().find(x => RE_FEM.test(x.name)); if (!v) return { estado: "ERRO", resp: "Não achei voz feminina neste computador." }; salvarPrefVoz({ nome: v.name }); return { estado: "CONCLUIDO", resp: "Pronto, voz feminina: " + nomeCurto(v) + "." }; }
+    case "vozmasc": { const v = vozesPt().find(x => RE_MASC.test(x.name)); if (!v) return { estado: "ERRO", resp: "Não achei voz masculina neste computador." }; salvarPrefVoz({ nome: v.name }); return { estado: "CONCLUIDO", resp: "Pronto, voz masculina: " + nomeCurto(v) + "." }; }
+    case "devagar": { const r = Math.max(0.6, (prefVoz().rate || 1.0) - 0.15); salvarPrefVoz({ rate: r }); return { estado: "CONCLUIDO", resp: "Certo, falando mais devagar." }; }
+    case "rapido": { const r = Math.min(1.6, (prefVoz().rate || 1.0) + 0.15); salvarPrefVoz({ rate: r }); return { estado: "CONCLUIDO", resp: "Certo, falando mais rápido." }; }
     case "mudo": Voz.falar = false; if (window.speechSynthesis) speechSynthesis.cancel(); return { estado: "CONCLUIDO", resp: "Certo, parei de falar no PC. As respostas continuam aparecendo na tela e no celular." };
     case "fala": Voz.falar = true; return { estado: "CONCLUIDO", resp: "Voz do PC ligada." };
     case "pessoa": return { estado: "CONCLUIDO", resp: respPessoa(p.nome) };
@@ -1156,15 +1171,25 @@ async function tratar(original, rowId) {
 }
 
 // ---------- voz (falar) ----------
-function escolherVoz() {
+const RE_FEM = /maria|francisca|thalita|fernanda|luciana|vitoria|feminin|female/i, RE_MASC = /daniel|antonio|ricardo|felipe|donato|masculin|male/i;
+function prefVoz() { try { return JSON.parse(localStorage.getItem("df_voz") || "{}") || {}; } catch (_) { return {}; } }
+function salvarPrefVoz(p) { try { localStorage.setItem("df_voz", JSON.stringify(Object.assign(prefVoz(), p))); } catch (_) {} }
+function vozesPt() {
   const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
-  return vs.find(v => /pt[-_]BR/i.test(v.lang) && /google|microsoft|francisca|maria/i.test(v.name)) || vs.find(v => /pt[-_]BR/i.test(v.lang)) || vs.find(v => /^pt/i.test(v.lang)) || null;
+  const pt = vs.filter(v => /^pt/i.test(v.lang));
+  return pt.sort((a, b) => (/pt[-_]BR/i.test(b.lang) ? 1 : 0) - (/pt[-_]BR/i.test(a.lang) ? 1 : 0));
 }
+function escolherVoz() {
+  const pt = vozesPt(), pref = prefVoz();
+  if (pref.nome) { const v = pt.find(x => x.name === pref.nome); if (v) return v; }
+  return pt.find(v => RE_FEM.test(v.name)) || pt.find(v => /google|microsoft/i.test(v.name)) || pt[0] || null;
+}
+function nomeCurto(v) { return v ? v.name.replace(/^Microsoft\s+/i, "").replace(/\s+-\s+.*$/, "") : "padrao"; }
 function falar(texto) {
   if (!Voz.falar || !window.speechSynthesis || !texto) return;
   const partes = String(texto).replace(/\s+/g, " ").match(/[^.!?]+[.!?]?/g) || [texto];
   partes.map(x => x.trim()).filter(Boolean).forEach(p => {
-    const u = new SpeechSynthesisUtterance(p); u.lang = "pt-BR"; const v = escolherVoz(); if (v) u.voice = v; u.rate = 1.02;
+    const u = new SpeechSynthesisUtterance(p); u.lang = "pt-BR"; const v = escolherVoz(); if (v) u.voice = v; u.rate = prefVoz().rate || 1.0;
     u.onstart = () => { Voz.ultimaFalaOk = Date.now(); Voz.bloqueada = false; };
     u.onerror = (e) => { if (e.error === "not-allowed") Voz.bloqueada = true; };
     speechSynthesis.speak(u);
@@ -1335,6 +1360,13 @@ function pararVoz() { clearInterval(Voz.tBat); clearInterval(Voz.tPoll); clearIn
 $("navVoz").onclick = () => mudarVista("voz");
 $("vzSom").onclick = liberarSom;
 $("vzOuvir").onclick = ouvirNoPc;
+function montarSeletorVoz() { const sel = $("vzVozSel"), at = escolherVoz(); sel.innerHTML = ""; vozesPt().forEach(v => { const o = document.createElement("option"); o.value = v.name; o.textContent = nomeCurto(v) + " (" + v.lang + ")"; if (at && v.name === at.name) o.selected = true; sel.appendChild(o); }); }
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = montarSeletorVoz;
+montarSeletorVoz();
+$("vzVozSel").onchange = () => { salvarPrefVoz({ nome: $("vzVozSel").value }); falar("Esta é a minha nova voz."); };
+$("vzVozTeste").onclick = () => { liberarSom(); };
+$("vzVozMais").onclick = () => { salvarPrefVoz({ rate: Math.min(1.6, (prefVoz().rate || 1.0) + 0.15) }); falar("Falando mais rápido."); };
+$("vzVozMenos").onclick = () => { salvarPrefVoz({ rate: Math.max(0.6, (prefVoz().rate || 1.0) - 0.15) }); falar("Falando mais devagar."); };
 $("vzVarr").onclick = async () => { $("vzVarr").disabled = true; try { await comandoLocal("varredura", "pc"); } finally { $("vzVarr").disabled = false; desenharVoz(); } };
 const enviarVz = async () => { const v = $("vzTexto").value; $("vzTexto").value = ""; await comandoLocal(v, "pc"); };
 $("vzEnviar").onclick = enviarVz;
