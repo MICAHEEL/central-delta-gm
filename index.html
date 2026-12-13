@@ -5,6 +5,9 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DELTA FORCE - CENTRAL</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://qhrttcupvqfjxaaciyne.supabase.co https://api.open-meteo.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<script>if (window.top !== window.self) { document.documentElement.style.display = "none"; }</script>
 <style>
   :root { --fundo:#eef2f7; --painel:#ffffff; --cartao:#ffffff; --linha:#dce3ec; --texto:#0f172a; --cinza:#566273; --suave:#8a95a5;
           --destaque:#2c93a6; --destaque2:#1f7587; --verde:#0e9f6e; --amarelo:#b7791f; --vermelho:#d93f3b; --azul:#2563eb;
@@ -146,6 +149,15 @@
     .ev small { margin-left:0; } .ev .h { width:auto; margin-right:8px; }
   }
   @media print { #menu, #modal, .acoes, .envio { display:none !important; } #app { display:block; height:auto; } }
+  .pl-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:16px; }
+  .pl-k { background:var(--cartao); border:1px solid var(--linha); border-radius:18px; padding:14px; box-shadow:var(--sombra); }
+  .pl-k b { display:block; font-size:30px; line-height:1.15; } .pl-k span { color:var(--cinza); font-size:12px; }
+  .pl-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; }
+  .pl-c { background:var(--cartao); border:1px solid var(--linha); border-left:7px solid var(--suave); border-radius:18px; padding:14px; box-shadow:var(--sombra); }
+  .pl-c.v { border-left-color:var(--verde); } .pl-c.r { border-left-color:var(--vermelho); }
+  .pl-c h4 { margin:0 0 6px; font-size:13px; letter-spacing:.6px; color:var(--cinza); } .pl-c .n { font-size:19px; font-weight:700; }
+  .pl-c small { display:block; color:var(--cinza); margin-top:3px; font-size:12px; }
+  .pl-t { width:100%; border-collapse:collapse; } .pl-t td, .pl-t th { padding:6px 8px; border-bottom:1px solid var(--linha); font-size:13px; text-align:left; }
 </style>
 </head>
 <body>
@@ -174,7 +186,8 @@
 <div id="app">
   <aside id="menu">
     <div class="marca"><div class="logo">DF</div><div><b>DELTA FORCE</b><small>CENTRAL</small></div></div>
-    <button class="nav ativo" id="navPainel"><i>&#9673;</i> Painel</button>
+    <button class="nav ativo" id="navPlant"><i>&#9632;</i> Plantões</button>
+    <button class="nav" id="navPainel"><i>&#9673;</i> Painel</button>
     <button class="nav" id="navNovo"><i>&#43;</i> Novo chamado</button>
     <button class="nav" id="navRel"><i>&#9776;</i> Relatórios</button>
     <button class="nav" id="navVoz"><i>&#9835;</i> Central por voz</button>
@@ -187,7 +200,11 @@
   </aside>
   <main>
     <div id="faixa"></div>
-    <section id="vistaPainel">
+    <section id="vistaPlant" style="display:none">
+      <div class="topo"><h1>Plantões agora</h1><button class="sec" id="plAtualizar">ATUALIZAR</button></div>
+      <div id="plRaiz"></div>
+    </section>
+    <section id="vistaPainel" style="display:none">
       <div class="topo"><h1>Painel da Central</h1><button id="btNovo">+ NOVO CHAMADO</button></div>
       <div id="kpis"></div>
       <div class="colunas">
@@ -271,8 +288,16 @@ async function api(caminho, opc = {}) {
   if (demo) throw new Error("demo");
   if (sessao && Date.now() > sessao.expira - 60000) await renovar();
   const cab = Object.assign({ apikey: CHAVE, Authorization: "Bearer " + (sessao ? sessao.token : CHAVE), "Content-Type": "application/json" }, opc.cab || {});
-  const r = await fetch(URL_BASE + caminho, { method: opc.metodo || "GET", headers: cab, body: opc.corpo ? JSON.stringify(opc.corpo) : undefined });
-  const texto = await r.text();
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), opc.limite || 25000);
+  let r, texto;
+  try {
+    r = await fetch(URL_BASE + caminho, { method: opc.metodo || "GET", headers: cab, body: opc.corpo ? JSON.stringify(opc.corpo) : undefined, signal: ctl.signal });
+    texto = await r.text();
+  } catch (e) {
+    if (typeof Voz !== "undefined" && Voz.est) { Voz.est.falhasApi++; Voz.apiFalhas.push(Date.now()); if (Voz.apiFalhas.length > 200) Voz.apiFalhas.shift(); }
+    throw new Error(e && e.name === "AbortError" ? "tempo esgotado" : String(e && e.message || e));
+  } finally { clearTimeout(tm); }
+  if (r.status >= 500 && typeof Voz !== "undefined" && Voz.est) { Voz.est.falhasApi++; Voz.apiFalhas.push(Date.now()); }
   if (!r.ok) throw new Error("HTTP " + r.status + " " + texto.slice(0, 160));
   return texto ? JSON.parse(texto) : null;
 }
@@ -383,7 +408,9 @@ async function atualizar() {
     $("status").innerHTML = '<span class="pulso"></span>' + (demo ? "DEMONSTRACAO" : "AO VIVO") + " " + new Intl.DateTimeFormat("pt-BR", { timeZone:"America/Sao_Paulo", hour:"2-digit", minute:"2-digit", second:"2-digit" }).format(new Date());
     $("faixa").style.display = demo ? "block" : "none";
     if (demo) $("faixa").textContent = "MODO DEMONSTRACAO: dados de exemplo, nada vem do banco e nada e enviado.";
-    desenhar();
+    Voz.ultimaCarga = Date.now();
+    if (vista === "plant") carregarPlant().then(() => { if (vista === "plant") desenharPlant(); });
+    else desenhar();
   } catch (e) {
     $("status").innerHTML = '<span class="pulso off"></span>SEM CONEXAO (' + e.message.slice(0, 50) + ")";
   }
@@ -723,11 +750,12 @@ function baixarCsv() {
 // ---------- vistas ----------
 function mudarVista(v) {
   vista = v;
-  $("vistaPainel").style.display = v === "painel" ? "block" : "none";
-  $("vistaRel").style.display = v === "relatorios" ? "block" : "none";
-  $("vistaVoz").style.display = v === "voz" ? "block" : "none"; $("navVoz").classList.toggle("ativo", v === "voz");
-  $("navPainel").classList.toggle("ativo", v === "painel"); $("navRel").classList.toggle("ativo", v === "relatorios");
-  if (v === "relatorios") carregarRelatorio(); else desenhar();
+  const mapa = { plant: "vistaPlant", painel: "vistaPainel", relatorios: "vistaRel", voz: "vistaVoz" }, nav = { plant: "navPlant", painel: "navPainel", relatorios: "navRel", voz: "navVoz" };
+  Object.keys(mapa).forEach(k => { $(mapa[k]).style.display = k === v ? "block" : "none"; $(nav[k]).classList.toggle("ativo", k === v); });
+  if (v === "relatorios") carregarRelatorio();
+  else if (v === "plant") { desenharPlant(); carregarPlant(true).then(() => { if (vista === "plant") desenharPlant(); }); }
+  else if (v === "voz") desenharVoz();
+  else desenhar();
 }
 
 // ---------- novo chamado (janela) ----------
@@ -793,7 +821,7 @@ async function abrirNovo() {
 // ---------- abertura e eventos ----------
 function abrir() {
   $("login").style.display = "none"; $("app").style.display = "grid"; $("sair").style.display = "inline-block";
-  atualizar(); temporizador = setInterval(atualizar, 5000);
+  atualizar(); temporizador = setInterval(atualizar, 5000); mudarVista("plant");
   if (typeof iniciarVoz === "function") { iniciarVoz(); Voz.telaTimer = setInterval(() => { if (vista === "voz") desenharVoz(); }, 3000); }
 }
 function aplicarTema() {
@@ -1188,7 +1216,7 @@ async function registrarFrase(original, entendida) {
   const f = limpaFrase(original); if (!f || f.length < 2) return;
   try { await api("/rest/v1/rpc/central_registrar_frase", { metodo: "POST", corpo: { p_frase: f, p_original: String(original).slice(0, 300), p_entendida: !!entendida } }); } catch (_) {}
 }
-const tratarBase = tratar;
+let tratarBase = tratar;
 tratar = async function (original, rowId) {
   const f = limpaFrase(original);
   const mEns = f.match(RE_ENSINA);
@@ -1255,11 +1283,15 @@ function escolherVoz() {
 function nomeCurto(v) { return v ? v.name.replace(/^Microsoft\s+/i, "").replace(/\s+-\s+.*$/, "") : "padrao"; }
 function falar(texto) {
   if (!Voz.falar || !window.speechSynthesis || !texto) return;
-  const partes = String(texto).replace(/\s+/g, " ").match(/[^.!?]+[.!?]?/g) || [texto];
-  partes.map(x => x.trim()).filter(Boolean).forEach(p => {
-    const u = new SpeechSynthesisUtterance(p); u.lang = "pt-BR"; const v = escolherVoz(); if (v) u.voice = v; u.rate = prefVoz().rate || 0.95; u.pitch = prefVoz().pitch || ((v && /natural|online/i.test(v.name)) ? 0.9 : 0.8);
+  const partes = (String(texto).replace(/\s+/g, " ").match(/[^.!?]+[.!?]?/g) || [texto]).map(x => x.trim()).filter(Boolean);
+  const v = escolherVoz(), natural = v && /natural|online/i.test(v.name), pref = prefVoz();
+  partes.forEach((p, i) => {
+    const u = new SpeechSynthesisUtterance(p); u.lang = "pt-BR"; if (v) u.voice = v;
+    u.rate = natural ? Math.min(1.1, Math.max(0.92, pref.rate || 1.0)) : (pref.rate || 0.95);
+    u.pitch = natural ? 1 : (pref.pitch || 0.8);
     u.onstart = () => { Voz.ultimaFalaOk = Date.now(); Voz.bloqueada = false; };
     u.onerror = (e) => { if (e.error === "not-allowed") Voz.bloqueada = true; };
+    u.onend = () => { Voz.silencioAte = Date.now() + 1200; if (i === partes.length - 1 && Voz.conversaPend) { Voz.conversaPend = false; Voz.conversaAte = Date.now() + 25000; } };
     speechSynthesis.speak(u);
   });
 }
@@ -1317,8 +1349,9 @@ async function varredura(auto) {
     } catch (_) {}
 
     try {
-      const mv = await api("/rest/v1/monitor_vivo?select=em_ms,celular&limit=1");
-      if (!mv.length || agora - mv[0].em_ms > 20 * 60000) add("erro", "O celular do monitor não dá sinal" + (mv.length ? " há " + fmtT(agora - mv[0].em_ms) : "") + ". Sem ele a Central DF não manda avisos nos grupos.");
+      let mvMs = null; try { mvMs = await api("/rest/v1/rpc/monitor_principal_ms", { metodo: "POST", corpo: {} }); } catch (_) {}
+      if (typeof mvMs === "number") { if (!mvMs || agora - mvMs > 20 * 60000) add("erro", "O celular do monitor não dá sinal" + (mvMs ? " há " + fmtT(agora - mvMs) : "") + ". Sem ele a Central DF não manda avisos nos grupos."); }
+      else add("aviso", "Não consegui ler o sinal do celular do monitor agora.");
       const env = await api("/rest/v1/dados?select=conteudo&tabela=eq.msg&conteudo-%3E%3Etipo=eq.ENVIADO&alterado_ms=gt." + (agora - 6 * 3600000) + "&limit=400");
       const falhou = env.filter(x => /N[ÃA]O (FOI )?ENVIADO/i.test((x.conteudo && x.conteudo.resultado) || "")).length, foi = env.length - falhou;
       if (falhou && !foi) add("erro", "A Central DF não conseguiu mandar nenhuma das " + falhou + " mensagens nos grupos nas últimas 6 horas. O celular do monitor ainda não tem o Responder da conta da Central. Veja Ajustes, Monitor, Conta da Central.");
@@ -1342,6 +1375,28 @@ async function varredura(auto) {
       }
     } catch (_) {}
   }
+  if (!demo && sessao) {
+    try {
+      const sv = await api("/rest/v1/rpc/agora_ms", { metodo: "POST", corpo: {} });
+      if (typeof sv === "number" && Math.abs(sv - Date.now()) > 120000) add("erro", "O relógio do notebook está " + fmtT(Math.abs(sv - Date.now())) + (sv > Date.now() ? " atrasado" : " adiantado") + ". Acerte a hora do Windows.");
+    } catch (_) {}
+    try {
+      await carregarPlant(true);
+      if (Plant.setores.length) {
+        plSetores().forEach(st => {
+          const a = plAgora(st.id, agora); if (!a) return;
+          const d = agora - a.ini;
+          if (!a.nome) add("aviso", "Plantão em andamento sem escalado: " + String(st.nome).toUpperCase() + " " + rotHor(a.horario) + ".");
+          else if (!a.confirmado && d >= 2 * 3600000) add("erro", "Sem confirmação registrada há " + fmtT(d) + ": " + String(st.nome).toUpperCase() + ", " + a.nome + ". Confira antes de concluir que faltou.");
+          else if (!a.confirmado && d >= 30 * 60000) add("aviso", "Sem confirmação registrada há " + fmtT(d) + ": " + String(st.nome).toUpperCase() + ", " + a.nome + ".");
+        });
+        const pe = plPend(agora).length; if (pe) add("aviso", pe + " plantão(ões) encerrado(s) sem confirmação registrada nos últimos 7 dias.");
+      }
+    } catch (_) {}
+  }
+  const f15 = Voz.apiFalhas.filter(t => agora - t < 15 * 60000).length;
+  if (f15 >= 5) add("aviso", f15 + " falhas de comunicação com o servidor nos últimos 15 minutos.");
+  try { if (localStorage.getItem("df_mic_auto") === "1" && !Voz.ouvindo) add("aviso", "O microfone do PC está desligado. Clique em OUVIR NO PC."); } catch (_) {}
   const erros = itens.filter(i => i.n === "erro"), avisos = itens.filter(i => i.n === "aviso");
   let resumo;
   if (!itens.length) resumo = "Varredura concluída. Tudo certo: conexão, tabelas, chamados e voz funcionando, sem alertas.";
@@ -1395,12 +1450,12 @@ async function baterCoracao() {
   if (demo || !sessao) return;
   try {
     await api("/rest/v1/central_comandos?on_conflict=id", { metodo: "POST", cab: { Prefer: "resolution=merge-duplicates,return=minimal" }, corpo: { id: BAT_ID, origem: "auto", texto: "BATIMENTO", estado: "CONCLUIDO", resposta: "Central do PC no ar", atualizado_ms: Date.now(), criado_ms: Date.now() } });
-    Voz.ultimoBat = Date.now();
+    Voz.ultimoBat = Date.now(); Voz.est.hb++;
   } catch (_) {}
 }
 async function pollComandos() {
   if (demo || !sessao || Voz.emPoll) return;
-  Voz.emPoll = true;
+  Voz.emPoll = true; Voz.pollIni = Date.now();
   try {
     const pend = await api("/rest/v1/central_comandos?select=*&origem=eq.celular&estado=eq.PENDENTE&order=criado_ms.asc&limit=5");
     for (const row of pend) {
@@ -1408,7 +1463,7 @@ async function pollComandos() {
       if (!garra || !garra.length) continue;
       let r;
       if (Date.now() - row.criado_ms > 30 * 60000) r = { estado: "ERRO", resp: "Este comando é antigo (a Central do PC estava desligada). Repita se ainda for necessário." };
-      else { try { await carregar(); r = await tratar(row.texto, row.id); } catch (e) { r = { estado: "ERRO", resp: "Erro ao executar: " + String(e.message).slice(0, 160) }; } }
+      else { try { await garantirDados(); r = await tratar(row.texto, row.id); contarComando(r); } catch (e) { r = { estado: "ERRO", resp: "Erro ao executar: " + String(e.message).slice(0, 160) }; } }
       Voz.ultimaResp = r.resp;
       const corpo = { estado: r.estado, resposta: r.resp.slice(0, 3900), atualizado_ms: Date.now() }; if (r.dados) corpo.dados = r.dados;
       await api("/rest/v1/central_comandos?id=eq." + row.id, { metodo: "PATCH", cab: { Prefer: "return=minimal" }, corpo });
@@ -1418,7 +1473,7 @@ async function pollComandos() {
     }
     if (Date.now() - Voz.ultimaLimpeza > 3600000) {
       Voz.ultimaLimpeza = Date.now();
-      await api("/rest/v1/central_comandos?criado_ms=lt." + (Date.now() - 3 * 86400000) + "&texto=neq.BATIMENTO", { metodo: "DELETE", cab: { Prefer: "return=minimal" } }).catch(() => {});
+      await api("/rest/v1/central_comandos?criado_ms=lt." + (Date.now() - 3 * 86400000) + "&texto=neq.BATIMENTO&texto=not.like.EVOLU*", { metodo: "DELETE", cab: { Prefer: "return=minimal" } }).catch(() => {});
     }
   } catch (_) {} finally { Voz.emPoll = false; }
 }
@@ -1428,21 +1483,46 @@ async function fecharLinha(r) {
 }
 async function comandoLocal(texto, origem) {
   const tx = String(texto || "").trim(); if (!tx) return;
-  let r; try { await carregar(); r = await tratar(tx, null); } catch (e) { r = { estado: "ERRO", resp: "Erro: " + String(e.message).slice(0, 160) }; }
-  Voz.ultimaResp = r.resp; await fecharLinha(r); registrarLog(origem || "pc", tx, r.estado, r.resp); falar(r.resp);
-  if (!demo && r.estado === "ERRO" && r.dados) { try { const a = Date.now(); await api("/rest/v1/central_comandos", { metodo: "POST", cab: { Prefer: "return=minimal" }, corpo: { origem: "pc", texto: tx.slice(0, 480), estado: "ERRO", resposta: r.resp.slice(0, 3900), dados: r.dados, criado_ms: a, atualizado_ms: a } }); } catch (_) {} }
+  const t0 = performance.now();
+  let r; try { await garantirDados(); r = await tratar(tx, null); } catch (e) { r = { estado: "ERRO", resp: "Erro: " + String(e.message).slice(0, 160) }; registrarErroJs("comando: " + e.message); }
+  contarComando(r);
+  Voz.ultimaResp = r.resp;
+  if (origem === "pc-voz") Voz.conversaPend = true;
+  falar(r.resp);
+  registrarLog(origem || "pc", tx, r.estado, r.resp + "  [" + Math.round(performance.now() - t0) + " ms]");
+  fecharLinha(r);
+  if (!demo && r.dados && r.dados.desconhecido) { try { const a = Date.now(); await api("/rest/v1/central_comandos", { metodo: "POST", cab: { Prefer: "return=minimal" }, corpo: { origem: "pc", texto: tx.slice(0, 480), estado: "ERRO", resposta: r.resp.slice(0, 3900), dados: r.dados, criado_ms: a, atualizado_ms: a } }); } catch (_) {} }
 }
 function ouvirNoPc() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { registrarLog("pc", "Microfone", "ERRO", "Este navegador não tem reconhecimento de voz."); return; }
   if (Voz.ouvindo) { Voz.ouvindo = false; try { localStorage.setItem("df_mic_auto", "0"); } catch (_) {} try { Voz.rec.stop(); } catch (_) {} desenharVoz(); return; }
   try { localStorage.setItem("df_mic_auto", "1"); } catch (_) {}
-  const r = new SR(); r.lang = "pt-BR"; r.continuous = true; r.interimResults = false; Voz.rec = r; Voz.ouvindo = true;
-  r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) { const tx = e.results[i][0].transcript.trim(); if (/\bcentral\b/.test(normV(tx))) comandoLocal(tx, "pc-voz"); } };
-  r.onend = () => { if (Voz.ouvindo) { try { r.start(); } catch (_) {} } };
-  r.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { Voz.ouvindo = false; registrarLog("pc", "Microfone", "ERRO", "Permissão do microfone negada."); desenharVoz(); } };
+  Voz.ouvindo = true; iniciarReconhecimento(SR); desenharVoz();
+}
+function iniciarReconhecimento(SR) {
+  const r = new SR(); r.lang = "pt-BR"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3; Voz.rec = r; Voz.micVivo = Date.now();
+  r.onstart = () => { Voz.micVivo = Date.now(); };
+  r.onresult = (e) => {
+    Voz.micVivo = Date.now();
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i];
+      if (!res.isFinal) { Voz.parcial = res[0].transcript; continue; }
+      Voz.parcial = "";
+      const alts = Array.from(res).map(a => a.transcript.trim()).filter(Boolean);
+      const tx = alts.find(a => /\bcentral\b/.test(normV(a))) || alts[0] || ""; if (!tx) continue;
+      const agora = Date.now();
+      if ((window.speechSynthesis && speechSynthesis.speaking) || agora < Voz.silencioAte) continue;
+      const nv = normV(tx);
+      if (Voz.ultimaResp && nv.length > 8 && simV(nv, normV(Voz.ultimaResp).slice(0, nv.length)) > 0.7) continue;
+      Voz.ouvido = tx; Voz.ouvidoEm = agora;
+      if (/\bcentral\b/.test(nv) || agora < Voz.conversaAte) comandoLocal(tx, "pc-voz");
+    }
+    if (vista === "voz") desenharVoz();
+  };
+  r.onend = () => { if (Voz.ouvindo) setTimeout(() => { if (Voz.ouvindo) { try { r.start(); } catch (_) { iniciarReconhecimento(SR); } } }, 300); };
+  r.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { Voz.ouvindo = false; registrarLog("pc", "Microfone", "ERRO", "Permissão do microfone negada."); desenharVoz(); } else Voz.micErro = e.error; };
   try { r.start(); } catch (_) {}
-  desenharVoz();
 }
 
 // ---------- tela ----------
@@ -1453,6 +1533,13 @@ function desenharVoz() {
   linha("Ligação com o celular", demo ? "demonstração" : (Voz.ultimoBat && agora - Voz.ultimoBat < 90000 ? "ativa (batimento há " + fmtT(agora - Voz.ultimoBat) + ")" : "aguardando"), Voz.ultimoBat && agora - Voz.ultimoBat < 90000 ? "var(--verde)" : "var(--amarelo)");
   linha("Voz do PC", !window.speechSynthesis ? "indisponível neste navegador" : Voz.bloqueada ? "BLOQUEADA pelo navegador: clique em ATIVAR VOZ E SOM" : Voz.falar ? (Voz.ultimaFalaOk ? "funcionando" : "ligada (ainda não falou)") : "desligada", Voz.bloqueada ? "var(--vermelho)" : null);
   linha("Microfone do PC", Voz.ouvindo ? "ouvindo (diga: Central, ...)" : "desligado");
+  linha("Voz em uso", window.speechSynthesis ? nomeCurto(escolherVoz()) : "nenhuma");
+  linha("Ouvi por último", Voz.ouvido ? "“" + Voz.ouvido + "” há " + fmtT(agora - Voz.ouvidoEm) : "nada ainda");
+  if (Voz.parcial) linha("Ouvindo agora", Voz.parcial);
+  linha("Janela de conversa", agora < Voz.conversaAte ? "aberta, pode falar sem dizer Central (" + fmtT(Voz.conversaAte - agora) + ")" : "fechada, comece com Central");
+  linha("Versão da Central", VERSAO_CENTRAL);
+  linha("Saúde de hoje", resumoSaude());
+  linha("Novidade", NOVIDADES[0]);
   linha("Última varredura", Voz.ultimaVarr ? new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(new Date(Voz.ultimaVarr)) + " — " + Voz.ultimaVarrTxt : "ainda não executou");
   if (Voz.bateria) linha("Bateria do notebook", Math.round(Voz.bateria.level * 100) + "%" + (Voz.bateria.charging ? " (carregando)" : ""));
   const l = $("vzLog"); l.textContent = "";
@@ -1493,6 +1580,453 @@ $("vzVarr").onclick = async () => { $("vzVarr").disabled = true; try { await com
 const enviarVz = async () => { const v = $("vzTexto").value; $("vzTexto").value = ""; await comandoLocal(v, "pc"); };
 $("vzEnviar").onclick = enviarVz;
 $("vzTexto").addEventListener("keydown", e => { if (e.key === "Enter") enviarVz(); });
+
+
+// =====================================================================
+// DELTA PRO 1.0 (13/12/2026): painel de PLANTOES igual ao do celular, cerebro de conversa, blindagem e rotina diaria.
+// Tudo gratuito: regras + busca aproximada no proprio navegador. Nada aqui paga servico nem envia mensagem sozinho.
+// =====================================================================
+const VERSAO_CENTRAL = "DELTA PRO 1.0";
+const NOVIDADES = [
+  "Painel PLANTÕES igual ao do celular: setores na ordem oficial, verde confirmado, vermelho sem confirmação.",
+  "Conversa livre: entendo horas, data, tempo, plantões, escala, quem não confirmou e o próximo plantão. Se eu não entender, sugiro o que você quis dizer e aprendo.",
+  "Depois que eu respondo, você fala por 25 segundos sem precisar dizer Central de novo.",
+  "Mais rápida: não recarrego todos os dados a cada comando.",
+  "Blindagem: tempo limite nas chamadas, recuperação ao voltar da suspensão, relatório de erros e reinício diário às 4h10.",
+  "Corrigi o alarme falso do celular do monitor."
+];
+
+// ---------- tempo (Brasilia) ----------
+const BRT_MS = 3 * 3600000;
+function brt(ms) { const d = new Date((ms || Date.now()) - BRT_MS); return { a: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), dow: d.getUTCDay() }; }
+function numData(ms) { const t = brt(ms); return t.a * 10000 + t.m * 100 + t.d; }
+function msDeNum(n, h) { return Date.UTC(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100, (h || 0) + 3, 0, 0); }
+function maisDias(n, k) { return numData(msDeNum(n, 12) + k * 86400000); }
+function hhmm(ms) { return new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(new Date(ms)); }
+function diaTxt(n) { return String(n % 100).padStart(2, "0") + "/" + String(Math.floor(n / 100) % 100).padStart(2, "0"); }
+function diaRel(n) { const h = numData(); return n === h ? "hoje" : n === maisDias(h, 1) ? "amanhã" : n === maisDias(h, -1) ? "ontem" : diaTxt(n); }
+const DIAS_SEM = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+function hIni(h) { return parseInt(String(h).split("H")[0], 10) || 0; }
+function hFim(h) { return parseInt(String(h).split("-")[1], 10) || 0; }
+function rotHor(h) { return String(hIni(h)).padStart(2, "0") + " às " + String(hFim(h)).padStart(2, "0"); }
+function plIni(p) { return msDeNum(p.data, hIni(p.horario)); }
+function plFim(p) { return msDeNum(p.data, hFim(p.horario)) + (hFim(p.horario) <= hIni(p.horario) ? 86400000 : 0); }
+
+// ---------- dados dos plantoes (mesmas tabelas que o celular sincroniza) ----------
+const Plant = { setores: [], escala: [], conf: [], msgs: [], env: [], hist: [], monMs: null, monOk: false, versao: null, cargaMs: 0, carregando: null, erro: "", memo: null };
+async function carregarPlant(force) {
+  if (Plant.carregando) return Plant.carregando;
+  if (!force && Date.now() - Plant.cargaMs < 20000) return;
+  Plant.carregando = (async () => {
+    try {
+      if (demo) { plantDemo(); Plant.cargaMs = Date.now(); Plant.erro = ""; Plant.memo = null; return; }
+      const agora = Date.now(), hoje = numData(agora), de = maisDias(hoje, -8), ate = maisDias(hoje, 8);
+      const f = "&conteudo-%3E%3Edata=gte." + de + "&conteudo-%3E%3Edata=lte." + ate + "&limit=1000";
+      const q = (p, o) => api(p, o).catch(() => null);
+      const [st, es, cf, ms, hi, mon, ver] = await Promise.all([
+        q("/rest/v1/dados?select=chave,conteudo&tabela=eq.setores&apagado=eq.false&limit=60"),
+        q("/rest/v1/dados?select=chave,conteudo&tabela=eq.escala&apagado=eq.false" + f),
+        q("/rest/v1/dados?select=chave,conteudo&tabela=eq.confirmacoes&apagado=eq.false" + f),
+        q("/rest/v1/dados?select=conteudo,alterado_ms&tabela=eq.msg&alterado_ms=gt." + (agora - 6 * 3600000) + "&order=alterado_ms.desc&limit=800"),
+        q("/rest/v1/historico?select=autor,descricao,quando_ms&order=quando_ms.desc&limit=12"),
+        q("/rest/v1/rpc/monitor_principal_ms", { metodo: "POST", corpo: {} }),
+        q("/rest/v1/versao_app?select=nome,codigo,publicado_ms&limit=1")
+      ]);
+      Plant.erro = (!st || !es || !cf) ? "Não consegui ler a escala agora." : "";
+      if (st) Plant.setores = st.map(x => x.conteudo).filter(Boolean);
+      if (es) Plant.escala = es.map(x => Object.assign({ chave: x.chave }, x.conteudo));
+      if (cf) Plant.conf = cf.map(x => Object.assign({ chave: x.chave }, x.conteudo));
+      if (ms) { Plant.msgs = ms.filter(x => x.conteudo && x.conteudo.tipo !== "ENVIADO"); Plant.env = ms.filter(x => x.conteudo && x.conteudo.tipo === "ENVIADO"); }
+      if (hi) Plant.hist = hi;
+      Plant.monOk = typeof mon === "number"; if (Plant.monOk) Plant.monMs = mon;
+      if (ver && ver[0]) Plant.versao = ver[0];
+      Plant.cargaMs = Date.now(); Plant.memo = null;
+    } catch (e) { Plant.erro = "Erro ao ler plantões: " + String(e.message).slice(0, 80); }
+    finally { Plant.carregando = null; }
+  })();
+  return Plant.carregando;
+}
+function plantDemo() {
+  const agora = Date.now(), h = numData(agora), t = brt(agora), ids = ["hotmart", "sao_bento", "remo_betim", "remo_sete_lagoas", "cidade_jardim", "afonso_pena", "bareto", "bernardo_monteiro", "central_park"];
+  Plant.setores = SETORES.map((n, i) => ({ id: ids[i], nome: n, ordem: i + 1, ativo: 1 }));
+  const nomes = ["ALEXIS", "FABIO", "FELIPE", "JOAO", "MARIA", "PEDRO", "ANA", "CARLOS", "RUBAO"];
+  const hi = String(Math.max(0, t.h - 2)).padStart(2, "0"), hf = String(Math.min(23, t.h + 4)).padStart(2, "0"), hor = hi + "H-" + hf + "H";
+  Plant.escala = []; Plant.conf = [];
+  ids.forEach((id, i) => {
+    const ch = id + "|" + h + "|" + hor;
+    Plant.escala.push({ chave: ch, setor_id: id, data: h, horario: hor, escalado: nomes[i] });
+    Plant.escala.push({ chave: id + "|" + maisDias(h, 1) + "|" + hor, setor_id: id, data: maisDias(h, 1), horario: hor, escalado: nomes[(i + 3) % 9] });
+    if (i % 3 !== 2) Plant.conf.push({ chave: ch, setor_id: id, data: h, horario: hor, realizado: i === 1 ? "FELIPE" : nomes[i], origem: "AUTOMÁTICO - INÍCIO DE PLANTÃO", detalhe: "", registrada_em: agora - (40 - i) * 60000 });
+  });
+  Plant.msgs = [{ conteudo: { nome: "ALEXIS", tipo: "TEXTO", setor_id: "hotmart", instante: agora - 5 * 60000 }, alterado_ms: agora - 5 * 60000 }];
+  Plant.env = [{ conteudo: { tipo: "ENVIADO", resultado: "AVISO 7H ENVIADO PELO APP" }, alterado_ms: agora - 3600000 }];
+  Plant.hist = [{ autor: "MICHAEL", descricao: "CONFIRMOU HOTMART " + diaTxt(h) + " " + hor + ": ALEXIS", quando_ms: agora - 600000 }];
+  Plant.monMs = agora - 4 * 60000; Plant.monOk = true; Plant.versao = { nome: "2.0.47 (base 1.24)", codigo: 47, publicado_ms: agora - 86400000 };
+}
+function plSetores() { return Plant.setores.filter(s => Number(s.ativo) !== 0 && s.id !== "setor_teste").sort((a, b) => Number(a.ordem) - Number(b.ordem)); }
+function nomeSetor(id) { const s = Plant.setores.find(x => x.id === id); return s ? String(s.nome).toUpperCase() : String(id || "").replace(/_/g, " ").toUpperCase(); }
+function plItens() {
+  if (Plant.memo) return Plant.memo;
+  const conf = {}; Plant.conf.forEach(c => { conf[c.chave] = c; });
+  const vis = new Set(), out = [];
+  const mk = (e, c) => {
+    const p = { chave: e.chave, setor_id: e.setor_id, data: Number(e.data), horario: e.horario, escalado: String(e.escalado || "").toUpperCase() };
+    const real = c ? String(c.realizado || "").toUpperCase() : "";
+    return Object.assign(p, { ini: plIni(p), fim: plFim(p), conf: c || null, confirmado: !!c, nome: c ? real : p.escalado, subst: !!c && real !== p.escalado });
+  };
+  Plant.escala.forEach(e => { if (!e.horario || !e.data) return; vis.add(e.chave); out.push(mk(e, conf[e.chave])); });
+  Plant.conf.forEach(c => { if (!vis.has(c.chave) && c.horario && c.data) out.push(mk({ chave: c.chave, setor_id: c.setor_id, data: c.data, horario: c.horario, escalado: c.realizado }, c)); });
+  Plant.memo = out.filter(x => x.setor_id !== "setor_teste");
+  return Plant.memo;
+}
+function plAgora(setorId, agora) { return plItens().filter(x => x.setor_id === setorId && agora >= x.ini && agora < x.fim).sort((a, b) => a.ini - b.ini)[0] || null; }
+function plProximo(setorId, agora) { return plItens().filter(x => x.setor_id === setorId && x.ini > agora).sort((a, b) => a.ini - b.ini)[0] || null; }
+function plPend(agora) {
+  const ativos = new Set(plSetores().map(s => s.id));
+  return plItens().filter(x => ativos.has(x.setor_id) && !x.confirmado && x.fim <= agora && x.fim > agora - 7 * 86400000 && x.nome).sort((a, b) => b.fim - a.fim);
+}
+function ordemSetor(id) { const s = Plant.setores.find(x => x.id === id); return s ? Number(s.ordem) : 99; }
+function ultimaMsgSetor(id) {
+  const m = Plant.msgs.find(x => x.conteudo && x.conteudo.setor_id === id);
+  return m ? { nome: m.conteudo.nome || m.conteudo.remetente || "?", em: m.conteudo.instante || m.alterado_ms, tipo: String(m.conteudo.tipo || "").toLowerCase() } : null;
+}
+
+// ---------- tela PLANTOES ----------
+function kpiPl(pai, valor, rotulo, cor) { const d = el("div", "pl-k"); const b = el("b", "", String(valor)); if (cor) b.style.color = cor; d.appendChild(b); d.appendChild(el("span", "", rotulo)); pai.appendChild(d); }
+function tabelaPl(cols, linhas) {
+  const t = el("table", "pl-t"), th = el("tr"); cols.forEach(c => th.appendChild(el("th", "", c))); t.appendChild(th);
+  linhas.forEach(l => { const tr = el("tr"); l.forEach(c => tr.appendChild(el("td", "", c))); t.appendChild(tr); }); return t;
+}
+function cartaoPl(titulo) { const c = el("div", "cartao"); c.style.marginTop = "16px"; c.appendChild(el("h3", "", titulo)); return c; }
+function desenharPlant() {
+  const raiz = $("plRaiz"); if (!raiz) return; raiz.textContent = "";
+  const agora = Date.now();
+  if (!Plant.cargaMs) { raiz.appendChild(el("div", "vazio", Plant.erro || "Carregando plantões...")); return; }
+  const sets = plSetores(), its = plItens();
+  if (Plant.erro) { const e = el("div", "erro", Plant.erro + " Mostrando o último que consegui ler."); raiz.appendChild(e); }
+  const linhas = sets.map(st => ({ st, a: plAgora(st.id, agora), p: plProximo(st.id, agora) }));
+  const emp = linhas.filter(x => x.a), conf = emp.filter(x => x.a.confirmado), sem = emp.length - conf.length, pend = plPend(agora);
+  const hoje = numData(agora), deHoje = its.filter(x => x.data === hoje && sets.some(s => s.id === x.setor_id));
+  const k = el("div", "pl-kpis");
+  kpiPl(k, emp.length, "setores em plantão agora"); kpiPl(k, conf.length, "confirmados", "var(--verde)");
+  kpiPl(k, sem, "sem confirmação", sem ? "var(--vermelho)" : null); kpiPl(k, pend.length, "encerrados sem confirmação (7 dias)", pend.length ? "var(--amarelo)" : null);
+  kpiPl(k, deHoje.filter(x => x.confirmado).length + " de " + deHoje.length, "plantões de hoje confirmados");
+  raiz.appendChild(k);
+  const g = el("div", "pl-grid");
+  linhas.forEach(({ st, a, p }) => {
+    const c = el("div", "pl-c " + (a ? (a.confirmado ? "v" : "r") : ""));
+    c.appendChild(el("h4", "", String(st.nome).toUpperCase() + (a ? "  •  " + a.horario : "")));
+    if (a) {
+      c.appendChild(el("div", "n", a.nome || "SEM ESCALADO"));
+      c.appendChild(el("small", "", a.confirmado ? "CONFIRMADO" + (a.conf && a.conf.registrada_em ? " às " + hhmm(a.conf.registrada_em) : "") + (a.conf && a.conf.origem ? " • " + a.conf.origem : "") : "SEM CONFIRMAÇÃO há " + fmtT(agora - a.ini) + " (início " + hhmm(a.ini) + ")"));
+      if (a.subst) c.appendChild(el("small", "", "SUBSTITUIÇÃO: escalado " + (a.escalado || "ninguém")));
+      if (a.conf && a.conf.detalhe) c.appendChild(el("small", "", a.conf.detalhe));
+    } else c.appendChild(el("div", "n", "Sem plantão agora"));
+    if (p) c.appendChild(el("small", "", "Próximo: " + (p.nome || "sem escalado") + " • " + diaRel(p.data) + " " + p.horario));
+    const m = ultimaMsgSetor(st.id); if (m) c.appendChild(el("small", "", "Última mensagem: " + m.nome + " há " + fmtT(agora - m.em) + " (" + m.tipo + ")"));
+    g.appendChild(c);
+  });
+  raiz.appendChild(g);
+
+  const cp = cartaoPl("ENCERRADOS SEM CONFIRMAÇÃO REGISTRADA (ÚLTIMOS 7 DIAS)");
+  if (!pend.length) cp.appendChild(el("div", "ajuda", "Nenhum. Falta de registro não prova ausência: confira antes de concluir."));
+  else { cp.appendChild(tabelaPl(["Dia", "Setor", "Horário", "Escalado"], pend.slice(0, 15).map(x => [diaTxt(x.data), nomeSetor(x.setor_id), x.horario, x.nome]))); if (pend.length > 15) cp.appendChild(el("div", "ajuda", "E mais " + (pend.length - 15) + ".")); }
+  raiz.appendChild(cp);
+
+  const amanha = maisDias(hoje, 1), ce = cartaoPl("ESCALA DE HOJE E DE AMANHÃ");
+  const lin = its.filter(x => (x.data === hoje || x.data === amanha) && sets.some(s => s.id === x.setor_id))
+    .sort((a, b) => a.data - b.data || ordemSetor(a.setor_id) - ordemSetor(b.setor_id) || a.ini - b.ini)
+    .map(x => [diaRel(x.data), nomeSetor(x.setor_id), x.horario, x.nome || "SEM ESCALADO", x.confirmado ? (x.subst ? "CONFIRMADO (substituição)" : "CONFIRMADO") : (x.fim <= agora ? "SEM CONFIRMAÇÃO" : x.ini > agora ? "aguardando início" : "em andamento")]);
+  if (!lin.length) ce.appendChild(el("div", "ajuda", "Sem plantões na escala para hoje e amanhã.")); else ce.appendChild(tabelaPl(["Dia", "Setor", "Horário", "Quem", "Situação"], lin));
+  raiz.appendChild(ce);
+
+  const cs = cartaoPl("SISTEMA"), ok = Plant.env.filter(x => !/N[ÃA]O (FOI )?ENVIADO/i.test(x.conteudo.resultado || "")).length;
+  const sl = (rot, val, cor) => { const d = el("div", "", ""); d.style.margin = "4px 0"; d.appendChild(el("b", "", rot + ": ")); const s = el("span", "", val); if (cor) s.style.color = cor; d.appendChild(s); cs.appendChild(d); };
+  const monOkRec = Plant.monOk && Plant.monMs && agora - Plant.monMs < 20 * 60000;
+  sl("Celular do monitor", !Plant.monOk ? "não consegui ler" : (Plant.monMs ? "sinal há " + fmtT(agora - Plant.monMs) : "sem sinal"), monOkRec ? "var(--verde)" : "var(--vermelho)");
+  sl("Aplicativo publicado", Plant.versao ? Plant.versao.nome : "não consegui ler");
+  sl("Mensagens da Central DF nos grupos (6 h)", ok + " enviada(s), " + (Plant.env.length - ok) + " que não saíram", Plant.env.length - ok ? "var(--amarelo)" : null);
+  sl("Mensagens recebidas dos grupos (6 h)", String(Plant.msgs.length));
+  sl("Central do PC", VERSAO_CENTRAL + " • batimento " + (Voz.ultimoBat ? "há " + fmtT(agora - Voz.ultimoBat) : "aguardando"));
+  raiz.appendChild(cs);
+
+  const ch = cartaoPl("ATIVIDADE RECENTE");
+  if (!Plant.hist.length) ch.appendChild(el("div", "ajuda", "Sem registros.")); else ch.appendChild(tabelaPl(["Quando", "Quem", "O quê"], Plant.hist.map(x => [hhmm(x.quando_ms) + " " + diaTxt(numData(x.quando_ms)), x.autor, x.descricao])));
+  raiz.appendChild(ch);
+}
+
+// ---------- respostas faladas sobre plantoes ----------
+function nomeFalado(n) { return String(n || "").replace(/\s+/g, " ").trim(); }
+function setorDoTexto(t) { const s = achaSetor(t); return s.setor ? Plant.setores.find(x => String(x.nome).toUpperCase() === s.setor) || null : null; }
+async function respPlantao(t) {
+  await carregarPlant(); if (!Plant.setores.length) return Plant.erro || "Ainda não li a escala.";
+  const agora = Date.now(), sets = plSetores(), st = setorDoTexto(t);
+  const lin = (s) => { const a = plAgora(s.id, agora); if (!a) return String(s.nome).toUpperCase() + ": sem plantão agora."; return String(s.nome).toUpperCase() + ": " + (a.nome || "sem escalado") + (a.confirmado ? (a.subst ? ", confirmado no lugar de " + (a.escalado || "ninguém") : ", confirmado") : ", sem confirmação há " + fmtT(agora - a.ini)) + "."; };
+  if (st) {
+    const a = plAgora(st.id, agora), p = plProximo(st.id, agora);
+    return lin(st) + (a ? " Plantão das " + rotHor(a.horario) + "." : "") + (p ? " Próximo: " + (p.nome || "sem escalado") + ", " + diaRel(p.data) + " às " + String(hIni(p.horario)).padStart(2, "0") + " horas." : "");
+  }
+  const emp = sets.map(s => ({ s, a: plAgora(s.id, agora) })).filter(x => x.a);
+  if (!emp.length) return "Nenhum setor em plantão agora.";
+  const sem = emp.filter(x => !x.a.confirmado);
+  return emp.length + (emp.length === 1 ? " setor em plantão, " : " setores em plantão, ") + (emp.length - sem.length) + " confirmado(s)." + (sem.length ? " Sem confirmação: " + sem.map(x => String(x.s.nome).toUpperCase() + " (" + (x.a.nome || "sem escalado") + ")").join(", ") + "." : " Todos confirmados.") + " " + emp.map(x => lin(x.s)).join(" ");
+}
+async function respSemConf(t) {
+  await carregarPlant(); if (!Plant.setores.length) return Plant.erro || "Ainda não li a escala.";
+  const agora = Date.now(), st = setorDoTexto(t), sets = plSetores().filter(s => !st || s.id === st.id);
+  const sem = sets.map(s => ({ s, a: plAgora(s.id, agora) })).filter(x => x.a && !x.a.confirmado);
+  const pend = plPend(agora).filter(x => !st || x.setor_id === st.id);
+  let r = sem.length ? "Em andamento sem confirmação: " + sem.map(x => String(x.s.nome).toUpperCase() + ", " + (x.a.nome || "sem escalado") + ", há " + fmtT(agora - x.a.ini)).join("; ") + "." : "Todos os plantões em andamento estão confirmados.";
+  if (pend.length) r += " Encerrados sem confirmação registrada nos últimos 7 dias: " + pend.length + ". " + pend.slice(0, 4).map(x => nomeSetor(x.setor_id) + " " + diaTxt(x.data) + " " + rotHor(x.horario) + ", " + x.nome).join("; ") + (pend.length > 4 ? "; e mais " + (pend.length - 4) + "." : ".");
+  return r;
+}
+async function respProximo(t) {
+  await carregarPlant(); if (!Plant.setores.length) return Plant.erro || "Ainda não li a escala.";
+  const agora = Date.now(), st = setorDoTexto(t);
+  if (st) { const p = plProximo(st.id, agora); return p ? "Próximo plantão do " + String(st.nome).toUpperCase() + ": " + (p.nome || "sem escalado") + ", " + diaRel(p.data) + ", das " + rotHor(p.horario) + "." : "Não há próximo plantão na escala do " + String(st.nome).toUpperCase() + "."; }
+  const prox = plSetores().map(s => plProximo(s.id, agora)).filter(Boolean).sort((a, b) => a.ini - b.ini).slice(0, 4);
+  if (!prox.length) return "Não há próximos plantões na escala.";
+  return "Próximos plantões: " + prox.map(p => nomeSetor(p.setor_id) + ", " + (p.nome || "sem escalado") + ", " + diaRel(p.data) + " às " + String(hIni(p.horario)).padStart(2, "0") + " horas").join("; ") + ".";
+}
+async function respEscala(t) {
+  await carregarPlant(); if (!Plant.setores.length) return Plant.erro || "Ainda não li a escala.";
+  const h = numData(), off = /depois de amanha/.test(t) ? 2 : /amanha/.test(t) ? 1 : /ontem/.test(t) ? -1 : 0, dia = maisDias(h, off), st = setorDoTexto(t), sets = plSetores();
+  const its = plItens().filter(x => x.data === dia && sets.some(s => s.id === x.setor_id) && (!st || x.setor_id === st.id)).sort((a, b) => ordemSetor(a.setor_id) - ordemSetor(b.setor_id) || a.ini - b.ini);
+  const rot = off === 0 ? "hoje" : off === 1 ? "amanhã" : off === 2 ? "depois de amanhã" : "ontem";
+  if (!its.length) return "Não há plantões na escala de " + rot + (st ? " no " + String(st.nome).toUpperCase() : "") + ".";
+  return "Escala de " + rot + ": " + its.slice(0, 14).map(x => nomeSetor(x.setor_id) + " " + rotHor(x.horario) + ", " + (x.nome || "sem escalado")).join("; ") + (its.length > 14 ? "; e mais " + (its.length - 14) + "." : ".");
+}
+function achaNomePlant(t) {
+  const nomes = new Set(); plItens().forEach(x => { if (x.nome) nomes.add(x.nome); if (x.escalado) nomes.add(x.escalado); });
+  const toks = achaSetor(t).resto.split(" ").filter(k => k.length >= 3); let best = null, nota = 0;
+  nomes.forEach(n => { const nt = normV(n).split(" ").filter(k => k.length >= 3); let sc = 0; nt.forEach(a => { let b = 0; toks.forEach(k => { const v = a === k ? 1 : (a.length >= 4 && k.length >= 4 ? simV(a, k) : 0); if (v > b) b = v; }); if (b >= 0.84) sc += b; }); if (sc > nota) { nota = sc; best = n; } });
+  return nota >= 0.84 ? best : null;
+}
+function respPessoaPlant(nome) {
+  const agora = Date.now(), its = plItens().filter(x => x.nome === nome || x.escalado === nome);
+  const atual = its.filter(x => agora >= x.ini && agora < x.fim)[0], prox = its.filter(x => x.ini > agora).sort((a, b) => a.ini - b.ini)[0];
+  let r = atual ? nome + " está em plantão no " + nomeSetor(atual.setor_id) + ", das " + rotHor(atual.horario) + (atual.confirmado ? ", confirmado." : ", sem confirmação registrada.") : nome + " não está em plantão agora.";
+  r += prox ? " Próximo plantão: " + nomeSetor(prox.setor_id) + ", " + diaRel(prox.data) + ", das " + rotHor(prox.horario) + "." : " Sem outro plantão na escala dos próximos 8 dias.";
+  const ab = (dados.chamados || []).filter(c => abertoV(c) && String(c.acionado || "").toUpperCase() === nome);
+  if (ab.length) r += " Tem " + ab.length + " chamado(s) em aberto: " + listaFalada(ab, 2);
+  return r;
+}
+async function respSistema() {
+  await carregarPlant(true); const agora = Date.now(), p = [];
+  if (Plant.monOk) p.push(Plant.monMs && agora - Plant.monMs < 20 * 60000 ? "O celular do monitor deu sinal há " + fmtT(agora - Plant.monMs) + "." : "O celular do monitor está sem sinal" + (Plant.monMs ? " há " + fmtT(agora - Plant.monMs) : "") + ".");
+  else p.push("Não consegui ler o sinal do celular do monitor agora.");
+  if (Plant.versao) p.push("Aplicativo publicado: " + Plant.versao.nome + ".");
+  const ok = Plant.env.filter(x => !/N[ÃA]O (FOI )?ENVIADO/i.test(x.conteudo.resultado || "")).length;
+  p.push("Mensagens da Central DF nos grupos, últimas 6 horas: " + ok + " enviada(s) e " + (Plant.env.length - ok) + " que não saíram.");
+  p.push("Mensagens recebidas dos grupos nas últimas 6 horas: " + Plant.msgs.length + ".");
+  p.push("Central do PC no ar, " + VERSAO_CENTRAL + ".");
+  return p.join(" ");
+}
+async function respNovidades() {
+  let t = "Sou a " + VERSAO_CENTRAL + ". Novidades: " + NOVIDADES.slice(0, 3).join(" ");
+  if (!demo && sessao) { try { const e = await api("/rest/v1/central_comandos?select=resposta,criado_ms&texto=like.EVOLU*&order=criado_ms.desc&limit=1"); if (e && e[0]) t += " Último balanço diário: " + e[0].resposta; } catch (_) {} }
+  return t;
+}
+function respSaudacao() {
+  const h = brt().h, s = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite", ab = (dados.chamados || []).filter(abertoV).length;
+  let r = s + ". Central no ar. " + (ab ? ab + (ab === 1 ? " chamado em aberto." : " chamados em aberto.") : "Nenhum chamado em aberto.");
+  if (Plant.cargaMs) { const agora = Date.now(), emp = plSetores().map(x => plAgora(x.id, agora)).filter(Boolean), sem = emp.filter(a => !a.confirmado).length; r += " " + emp.length + " setor(es) em plantão" + (sem ? ", " + sem + " sem confirmação." : ", todos confirmados."); }
+  return r + " Em que posso ajudar?";
+}
+const WMO = { 0: "céu limpo", 1: "quase limpo", 2: "parcialmente nublado", 3: "nublado", 45: "neblina", 48: "neblina", 51: "garoa fraca", 53: "garoa", 55: "garoa forte", 61: "chuva fraca", 63: "chuva", 65: "chuva forte", 80: "pancadas de chuva", 81: "pancadas de chuva", 82: "pancadas fortes de chuva", 95: "trovoadas", 96: "trovoadas com granizo", 99: "trovoadas com granizo" };
+async function respTempo() {
+  if (Voz.tempo && Date.now() - Voz.tempo.em < 900000) return Voz.tempo.txt;
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=-19.92&longitude=-43.94&current=temperature_2m,apparent_temperature,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FSao_Paulo&forecast_days=1", { signal: ctl.signal });
+    if (!r.ok) throw new Error("http " + r.status);
+    const j = await r.json(), c = j.current, d = j.daily;
+    const txt = "Em Belo Horizonte agora faz " + Math.round(c.temperature_2m) + " graus, sensação de " + Math.round(c.apparent_temperature) + ", " + (WMO[c.weather_code] || "tempo variável") + ". Hoje, máxima de " + Math.round(d.temperature_2m_max[0]) + " e mínima de " + Math.round(d.temperature_2m_min[0]) + ", chance de chuva de " + Math.round(d.precipitation_probability_max[0]) + " por cento.";
+    Voz.tempo = { em: Date.now(), txt }; return txt;
+  } catch (_) { return "Não consegui consultar a previsão do tempo agora. Tente de novo em instantes."; }
+  finally { clearTimeout(tm); }
+}
+
+// ---------- cerebro de conversa ----------
+const SAUDA = new Set(["oi", "ola", "ei", "hey", "opa", "e", "ai", "bom", "boa", "dia", "tarde", "noite", "aqui", "a", "o", "eu", "sou", "tudo", "bem", "alo", "esta", "voce", "me", "ouve", "ouvindo", "ai"]);
+const RX = [
+  ["identidade", /\bquem (e|eh) (voce|vc)\b|\bvoce (e|eh) quem\b|\bseu nome\b|\bcomo (voce )?(se )?chama\b|\bse apresent/],
+  ["estado", /\bcomo (voce )?(esta|vai|ta)\s*$|\btudo bem (com )?voce\b|\bcomo vai voce\b|\bvoce esta bem\b/],
+  ["horas", /\bque horas?\b|\bme (diz|diga|fala|fale|informe) (as )?horas?\b|\bhoras agora\b/],
+  ["data", /\bque dia (e|eh|foi)\b|\bdata (de )?hoje\b|\bqual (e )?a data\b|\bdia da semana\b|\bem que dia estamos\b/],
+  ["clima", /\bclima\b|\btempo (agora|hoje|esta|ta|vai)\b|\bvai chover\b|\bchuva\b|\btemperatura\b|\bprevisao\b/],
+  ["obrig", /^(muito )?(obrigad[oa]|brigad[oa]|valeu|show|perfeito|otimo|beleza|massa|top|legal|excelente|certo|entendi)( demais)?$/],
+  ["tchau", /\b(tchau|ate logo|ate mais|ate amanha|pode descansar)\b/],
+  ["critica", /\b(burr[oa]|lent[oa]|horrivel|pessim[oa]|ruim|nao entende|nao entendeu|nao presta|travou|travando)\b/],
+  ["sistema", /\b(celular do monitor|monitor|sinal do monitor|versao do (app|aplicativo)|mensagens? (da central|enviadas?)|grupos? do whatsapp|conexao com o servidor)\b/],
+  ["semconf", /\b(sem confirmacao|nao confirmou|nao confirmaram|nao confirmado|falta confirmar|faltam confirmar|pendentes? de confirmacao|ainda nao confirm|confirmacoes pendentes|plantoes? sem confirmar|quem confirmou|quem ja confirmou)\b/],
+  ["proximo", /\bproxim[oa]s? (plantao|plantoes|turno)\b|\bquem (entra|assume|vem|rende|chega)\b|\bquem (e|eh) o proximo\b/],
+  ["escala", /\bescala\b|\bescalad[oa]s?\b|\bplantoes? de (hoje|amanha|ontem)\b/],
+  ["plantao", /\bplantao\b|\bplantoes\b|\bturno\b|\bquem (esta|ta) (no|na|em)\b|\bquem (trabalha|cobre)\b|\bdono do\b|\bresponsavel (pelo|pela|do|da)\b/]
+];
+function ehNovidades(t0) { return /\bnovidades? da central\b|\bo que (voce )?(aprendeu|evoluiu|melhorou|mudou)\b|\bevolucao\b|\bversao da central\b|\batualizacao da central\b/.test(t0); }
+const ACAO_RX = /\b(aciona|acionar|acione|chama|chamar|chame|manda|mandar|mande|envia|enviar|envie|designe|designar|despache|despachar|mobilize|solicite|cancela|cancelar|cancele|encerra|encerrar|encerre|feche|fechar|derruba|derrubar|apague|apagar|mude|mudar|troque|trocar|altere|alterar|coloca|coloque|bota|bote|escale|escalar)\b/;
+async function cerebro(original, t0, t, rowId, pend) {
+  const toks = t.split(" ").filter(Boolean);
+  if (!pend) {
+    if (!toks.length) return { estado: "CONCLUIDO", resp: respSaudacao() };
+    if (/\bcentral\b/.test(t0) && toks.length <= 7 && toks.every(k => SAUDA.has(k))) return { estado: "CONCLUIDO", resp: respSaudacao() };
+    if (toks.length <= 3 && toks.every(k => SAUDA.has(k)) && /^(oi|ola|ei|hey|opa|alo|bom dia|boa tarde|boa noite)\b/.test(t)) return { estado: "CONCLUIDO", resp: respSaudacao() };
+  }
+  if (ehNovidades(t0)) return { estado: "CONCLUIDO", resp: await respNovidades() };
+  if (ACAO_RX.test(t)) return null;
+  const pn = pontuar(t), topo = pn.length ? pn[0].k : null;
+  for (const [k, rx] of RX) {
+    if (!rx.test(t)) continue;
+    switch (k) {
+      case "identidade": return { estado: "CONCLUIDO", resp: "Sou a Central da Delta Force GM, a " + VERSAO_CENTRAL + ". Acompanho os plantões, as confirmações, os chamados e o sistema, e respondo por voz." };
+      case "estado": { const v = Voz.ultimaVarr ? " Última varredura às " + hhmm(Voz.ultimaVarr) + "." : ""; return { estado: "CONCLUIDO", resp: "Estou bem e no ar, " + VERSAO_CENTRAL + "." + v + " Posso dar o resumo se quiser." }; }
+      case "horas": { const b = brt(); return { estado: "CONCLUIDO", resp: "São " + b.h + (b.mi ? " e " + b.mi : " horas") + "." }; }
+      case "data": { const b = brt(); return { estado: "CONCLUIDO", resp: "Hoje é " + DIAS_SEM[b.dow] + ", " + b.d + " de " + MESES[b.m - 1] + " de " + b.a + "." }; }
+      case "clima": return { estado: "CONCLUIDO", resp: await respTempo() };
+      case "obrig": return { estado: "CONCLUIDO", resp: "Às ordens." };
+      case "tchau": return { estado: "CONCLUIDO", resp: "Até logo. Fico no ar acompanhando." };
+      case "critica": return { estado: "CONCLUIDO", resp: "Entendido, vou melhorar. Me diga a frase exata que não funcionou e eu aprendo: quando eu disser tal coisa, entenda tal comando." };
+      case "sistema": return { estado: "CONCLUIDO", resp: await respSistema() };
+      case "semconf": return { estado: "CONCLUIDO", resp: await respSemConf(t) };
+      case "proximo": return { estado: "CONCLUIDO", resp: await respProximo(t) };
+      case "escala": return { estado: "CONCLUIDO", resp: await respEscala(t) };
+      case "plantao": return { estado: "CONCLUIDO", resp: await respPlantao(t) };
+    }
+  }
+  if (pend) return null;
+  if (!topo || ["resumo", "abertas", "detalhe", "pessoa"].includes(topo)) {
+    await carregarPlant();
+    const nome = Plant.cargaMs ? achaNomePlant(t) : null;
+    if (nome) return { estado: "CONCLUIDO", resp: respPessoaPlant(nome) };
+  }
+  return null;
+}
+const EXEMPLOS = [
+  ["resumo", "o resumo geral"], ["quem esta disponivel", "quem está disponível"], ["chamados em aberto", "os chamados em aberto"], ["chamados sem resposta", "os chamados sem resposta"],
+  ["varredura", "a varredura do sistema"], ["relatorio dos ultimos 30 dias", "o relatório dos últimos 30 dias"], ["quem esta de plantao agora", "quem está de plantão agora"],
+  ["quem nao confirmou", "quem está sem confirmação"], ["proximo plantao", "os próximos plantões"], ["escala de hoje", "a escala de hoje"], ["escala de amanha", "a escala de amanhã"],
+  ["situacao do monitor e do sistema", "a situação do monitor e do sistema"], ["novidades da central", "as novidades da Central"], ["ajuda", "a lista do que eu faço"],
+  ["como esta o tempo", "a previsão do tempo"], ["que horas sao", "que horas são"]
+];
+const PARADA = new Set(["o", "a", "os", "as", "de", "do", "da", "dos", "das", "e", "em", "no", "na", "nos", "nas", "um", "uma", "que", "me", "pra", "para", "por", "com", "eu", "voce", "ai", "la", "isso", "esse", "essa", "agora", "ver", "quero", "gostaria", "pode", "diga", "fale", "fala", "diz", "mostra", "mostre", "quais", "qual", "como", "esta", "ta", "sao", "tem", "ha"]);
+function sugerir(t) {
+  const U = t.split(" ").filter(k => k.length >= 3 && !PARADA.has(k)); if (!U.length) return null;
+  let best = null, sc = 0;
+  EXEMPLOS.forEach(([f, d]) => {
+    const E = f.split(" ").filter(k => k.length >= 3 && !PARADA.has(k)); if (!E.length) return;
+    let s = 0, forte = 0;
+    E.forEach(e => { let b = 0; U.forEach(u => { const v = e === u ? 1 : (e.length >= 4 && u.length >= 4 ? simV(e, u) : 0); if (v > b) b = v; }); if (b >= 0.78) { s += b; if (b >= 0.9) forte++; } });
+    const nota = s / E.length; if (forte && nota > sc) { sc = nota; best = { f, d }; }
+  });
+  return sc >= 0.5 ? best : null;
+}
+async function iaLocal(pergunta) {
+  try {
+    const LM = window.LanguageModel; if (!LM || !LM.availability) return null;
+    if ((await LM.availability()) !== "available") return null;
+    if (!Voz.iaSessao) Voz.iaSessao = await LM.create({ initialPrompts: [{ role: "system", content: "Você é a Central, assistente de voz da Delta Force GM (vigilância em Belo Horizonte). Responda em português do Brasil, em no máximo duas frases curtas, com tom firme e natural. Nunca invente dados da operação; se não souber, diga que não sabe e sugira dizer ajuda." }] });
+    const ctx = respResumo();
+    const resp = await Promise.race([Voz.iaSessao.prompt("Situação agora: " + ctx + "\nPergunta: " + pergunta), new Promise((_, rej) => setTimeout(() => rej(new Error("tempo")), 12000))]);
+    return String(resp).trim().slice(0, 400) || null;
+  } catch (_) { Voz.iaSessao = null; return null; }
+}
+async function resgatar(original, t, r, rowId) {
+  const sug = sugerir(t);
+  if (sug) return Object.assign(pedirConf("sugestao", { frase: limpaFrase(original), ex: sug.f }, "Não peguei exatamente. Você quis dizer " + sug.d + "?", rowId), { dados: { desconhecido: true } });
+  const ia = await iaLocal(original);
+  if (ia) return { estado: "CONCLUIDO", resp: ia, dados: { desconhecido: true, ia: true } };
+  return { estado: "CONCLUIDO", resp: "Não peguei essa. Posso dar o resumo, dizer quem está de plantão, quem não confirmou, a escala de hoje, quem está disponível ou fazer a varredura. Diga de outro jeito, ou me ensine: quando eu disser tal coisa, entenda tal comando.", dados: { desconhecido: true } };
+}
+const tratarBase1 = tratarBase;
+tratarBase = async function (original, rowId) {
+  const t0 = normV(original), t = t0.replace(/\bcentral\b(?!\s+park)/g, " ").replace(/\b(por favor|pfv)\b/g, " ").replace(/\s+/g, " ").trim();
+  const emConf = Voz.pendConf && Voz.pendConf.ate > Date.now(), emSlot = Voz.slot && Voz.slot.ate > Date.now();
+  try { const r = await cerebro(original, t0, t, rowId, !!(emConf || emSlot)); if (r) return r; } catch (e) { registrarErroJs("cerebro: " + String(e && e.message || e)); }
+  const r = await tratarBase1(original, rowId);
+  if (r && r.dados && r.dados.desconhecido) return await resgatar(original, t, r, rowId);
+  return r;
+};
+const executarConfBase = executarConf;
+executarConf = async function (pc) {
+  if (pc.acao === "sugestao") {
+    const { frase, ex } = pc.params;
+    if (!demo && frase && frase.length >= 3) {
+      try { await api("/rest/v1/central_dicionario?on_conflict=frase", { metodo: "POST", cab: { Prefer: "resolution=merge-duplicates,return=minimal" }, corpo: { frase, equivale_a: ex } }); Voz.dic = null; registrarFrase(frase, true); } catch (_) {}
+    }
+    const r = await tratar(ex, null);
+    return (demo ? "" : "Anotei, da próxima vez eu entendo. ") + r.resp;
+  }
+  return executarConfBase(pc);
+};
+
+// ---------- blindagem: erros, estatisticas, recuperacao ----------
+Voz.est = (function () { try { const e = JSON.parse(localStorage.getItem("df_estat") || "null"); if (e && e.dia === numData()) return e; } catch (_) {} return { dia: numData(), cmds: 0, ent: 0, desc: 0, errosJs: 0, falhasApi: 0, hb: 0, reinicios: 0, suspensoes: 0 }; })();
+Voz.apiFalhas = []; Voz.micVivo = 0; Voz.silencioAte = 0; Voz.conversaAte = 0; Voz.conversaPend = false; Voz.ultimaCarga = 0; Voz.ouvido = ""; Voz.ouvidoEm = 0; Voz.parcial = ""; Voz.iniciouEm = Date.now();
+function salvarEst() { try { localStorage.setItem("df_estat", JSON.stringify(Voz.est)); } catch (_) {} }
+function registrarErroJs(msg) { Voz.errosJs.push({ em: Date.now(), msg: String(msg).slice(0, 160) }); if (Voz.errosJs.length > 30) Voz.errosJs.shift(); Voz.est.errosJs++; }
+window.addEventListener("error", () => { Voz.est.errosJs++; });
+window.addEventListener("unhandledrejection", () => { Voz.est.errosJs++; });
+function contarComando(r) { Voz.est.cmds++; if (r && r.dados && r.dados.desconhecido) Voz.est.desc++; else Voz.est.ent++; }
+async function garantirDados() {
+  if (demo) { await carregar(); return; }
+  if (Date.now() - Voz.ultimaCarga < 12000) return;
+  await carregar(); Voz.ultimaCarga = Date.now();
+}
+async function enviarErros() {
+  if (demo || !sessao) return;
+  const novos = Voz.errosJs.filter(e => !e.env); if (!novos.length) return;
+  try {
+    const nav = (navigator.userAgent.match(/Edg\/[\d.]+/) || ["navegador"])[0];
+    await api("/rest/v1/rpc/registrar_erros", { metodo: "POST", corpo: { p_lista: novos.map(e => ({ texto: "CENTRAL PC: " + e.msg, quando_ms: e.em, aparelho: "Central do PC (" + nav + ")", versao: VERSAO_CENTRAL })) } });
+    novos.forEach(e => { e.env = 1; });
+  } catch (_) {}
+}
+async function enviarEvolucao(e) {
+  if (demo || !sessao || !e || !e.cmds && !e.hb) return;
+  const txt = "EVOLUÇÃO DIÁRIA " + e.dia;
+  try {
+    const ja = await api("/rest/v1/central_comandos?select=id&texto=eq." + encodeURIComponent(txt) + "&limit=1");
+    if (ja && ja.length) return;
+    const resumo = "Dia " + diaTxt(e.dia) + ": " + e.cmds + " comandos (" + e.ent + " entendidos, " + e.desc + " não entendidos), " + e.hb + " batimentos, " + e.falhasApi + " falhas de rede, " + e.errosJs + " erros de programa, " + e.reinicios + " reinício(s), " + e.suspensoes + " suspensão(ões).";
+    const a = Date.now();
+    await api("/rest/v1/central_comandos", { metodo: "POST", cab: { Prefer: "return=minimal" }, corpo: { origem: "auto", texto: txt, estado: "CONCLUIDO", resposta: resumo, dados: { metricas: e, versao: VERSAO_CENTRAL }, criado_ms: a, atualizado_ms: a } });
+  } catch (_) {}
+}
+function reiniciarMic() {
+  try { if (Voz.rec) { Voz.rec.onend = null; Voz.rec.abort(); } } catch (_) {}
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR && Voz.ouvindo) iniciarReconhecimento(SR);
+}
+function recuperar() {
+  try { baterCoracao(); atualizar(); carregarPlant(true).then(() => { if (vista === "plant") desenharPlant(); }); } catch (_) {}
+  try { if (localStorage.getItem("df_mic_auto") === "1" && !Voz.ouvindo) ouvirNoPc(); else if (Voz.ouvindo) reiniciarMic(); } catch (_) {}
+}
+function guarda() {
+  const agora = Date.now();
+  if (Voz.tickAnt && agora - Voz.tickAnt > 60000) { Voz.est.suspensoes++; if (sessao) { registrarLog("auto", "Voltou da suspensão", "CONCLUIDO", "O notebook ficou parado por " + fmtT(agora - Voz.tickAnt) + ". Reconectando."); recuperar(); } }
+  Voz.tickAnt = agora;
+  if (Voz.emPoll && Voz.pollIni && agora - Voz.pollIni > 60000) { Voz.emPoll = false; registrarErroJs("leitura de comandos travada; reiniciada"); }
+  if (Voz.ouvindo && Voz.micVivo && agora - Voz.micVivo > 300000) { Voz.micVivo = agora; reiniciarMic(); }
+  const b = brt(agora), hoje = numData(agora);
+  if (Voz.est.dia !== hoje) { const antigo = Voz.est; Voz.est = { dia: hoje, cmds: 0, ent: 0, desc: 0, errosJs: 0, falhasApi: 0, hb: 0, reinicios: 0, suspensoes: 0 }; salvarEst(); enviarEvolucao(antigo); }
+  if (!Voz.salvoEm || agora - Voz.salvoEm > 60000) { Voz.salvoEm = agora; salvarEst(); }
+  if (b.h === 4 && b.mi >= 10 && b.mi < 30 && sessao && !formAberto && !(Voz.pendConf && Voz.pendConf.ate > agora)) {
+    let f = ""; try { f = localStorage.getItem("df_reinicio_dia") || ""; } catch (_) {}
+    if (f !== String(hoje)) { try { localStorage.setItem("df_reinicio_dia", String(hoje)); Voz.est.reinicios++; salvarEst(); } catch (_) {} location.reload(); }
+  }
+}
+setInterval(guarda, 5000);
+setInterval(enviarErros, 10 * 60000);
+window.addEventListener("online", () => { if (sessao) { registrarLog("auto", "Internet voltou", "CONCLUIDO", "Reconectando."); recuperar(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && sessao && Date.now() - Voz.ultimaCarga > 30000) recuperar(); });
+function resumoSaude() {
+  const e = Voz.est, f15 = Voz.apiFalhas.filter(t => Date.now() - t < 15 * 60000).length;
+  return e.cmds + " comandos (" + e.ent + " entendidos, " + e.desc + " não), " + e.errosJs + " erro(s) de programa, " + e.falhasApi + " falha(s) de rede (" + f15 + " nos últimos 15 min), " + e.reinicios + " reinício(s), " + e.suspensoes + " suspensão(ões)";
+}
+$("navPlant").onclick = () => mudarVista("plant");
+$("plAtualizar").onclick = () => { carregarPlant(true).then(desenharPlant); };
 
 $("entrar").onclick = entrar;
 $("senha").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
