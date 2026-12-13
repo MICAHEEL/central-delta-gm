@@ -1587,8 +1587,10 @@ $("vzTexto").addEventListener("keydown", e => { if (e.key === "Enter") enviarVz(
 // DELTA PRO 1.0 (13/12/2026): painel de PLANTOES igual ao do celular, cerebro de conversa, blindagem e rotina diaria.
 // Tudo gratuito: regras + busca aproximada no proprio navegador. Nada aqui paga servico nem envia mensagem sozinho.
 // =====================================================================
-const VERSAO_CENTRAL = "DELTA PRO 1.1";
+const VERSAO_CENTRAL = "DELTA PRO 1.3";
 const NOVIDADES = [
+  "Garantia: se o app não tiver perguntado, até as 8h, se o plantão de hoje está confirmado, eu coloco a mesma pergunta na fila e o celular manda no grupo.",
+  "Autocura: me corrijo sozinha, uso a hora do servidor e a cópia diária do banco não abre mais janela.",
   "Vigia: só falo o que importa para o serviço (quem não assumiu, grupo sem canal, mensagem que não chegou, monitor sem sinal), já com a causa e a ação, e aviso quando resolve.",
   "Entrega real: o app 2.0.49 confirma pelo ID quando a mensagem da Central aparece no grupo e reenvia uma vez se não aparecer.",
   "Painel PLANTÕES igual ao do celular: setores na ordem oficial, verde confirmado, vermelho sem confirmação.",
@@ -2298,6 +2300,68 @@ setInterval(() => { autocuraCiclo().catch(e => registrarErroJs("autocura: " + (e
 setTimeout(() => { sincronizarRelogio(); manterAcordada(); }, 8000);
 document.addEventListener("click", () => manterAcordada(), { once: false });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { manterAcordada(); sincronizarRelogio(); } });
+
+// =====================================================================
+// GARANTIA DA PERGUNTA "PLANTAO CONFIRMADO?" (13/12/2026)
+// A pergunta das 7h e do app (frase ja existente, NAO muda). Se ate as 08:00 ela nao tiver saido para um plantao de hoje que
+// ainda nao comecou, a Central do PC coloca a MESMA frase na fila (central_envios) e o celular do monitor manda no grupo.
+// Uma vez por plantao, sem duplicar o que o app ja mandou, nada de madrugada.
+// =====================================================================
+const Garantia = { ultimo: 0, feitos: new Set() };
+function siglaSetor(nome) {
+  const pal = String(nome || "").toUpperCase().split(/[ \-–]/).filter(w => w.length > 1);
+  const s = pal.length >= 2 ? pal.map(w => w[0]).join("") : (pal[0] || "DF").slice(0, 2);
+  return (s.replace(/[^A-Z0-9]/g, "") || "DF");
+}
+function escolheG(lista, semente) { let h = 0; for (const c of String(semente)) h = (h * 31 + c.charCodeAt(0)) | 0; return lista[Math.abs(h) % lista.length]; }
+function frasePergunta(p, agora) {
+  const setor = nomeSetor(p.setor_id), b = brt(agora), pad = n => String(n).padStart(2, "0");
+  const saud = b.h >= 5 && b.h <= 11 ? "Bom dia" : (b.h >= 12 && b.h <= 17 ? "Boa tarde" : "Boa noite");
+  const hoje = numData(agora), dow = new Date(Date.UTC(Math.floor(p.data / 10000), Math.floor(p.data / 100) % 100 - 1, p.data % 100)).getUTCDay();
+  const rel = p.data === hoje ? "de hoje" : (p.data === maisDias(hoje, 1) ? "de amanhã" : "de " + DIAS_SEM[dow].toUpperCase());
+  const diaL = DIAS_SEM[dow].toUpperCase(), cur = diaTxt(p.data);
+  const hor = pad(hIni(p.horario)) + "H às " + pad(hFim(p.horario)) + "H";
+  const sem = p.chave + String(Math.floor(agora / 3600000));
+  const abertura = escolheG(["", "Só para alinhar: ", "Conferência da escala: ", "Passando para checar: ", "Atualizando a escala: ", "Checagem rápida: "], sem + "ab");
+  const fecho = escolheG(["Se sim, confirme no grupo por favor.", "Se sim, confirme no grupo, por gentileza.", "Se sim, responda confirmando no grupo, por favor.", "Se estiver tudo certo, confirme no grupo por favor."], sem + "fe");
+  const id = "DF-" + String(b.a % 100).padStart(2, "0") + pad(b.m) + pad(b.d) + "-" + pad(b.h) + pad(b.mi) + "-" + siglaSetor(setor) + "-CF";
+  const selo = escolheG(["🤖", "🛰️", "📡", "🛡️", "🔔", "🧭", "📋", "⚙️"], sem + "s");
+  const aviso = escolheG(["Mensagem automática do sistema (robô/IA). Não é uma pessoa.", "Aviso do sistema automático (robô/IA): não é uma pessoa falando.", "Sistema automático (robô/IA), não é uma pessoa.", "Mensagem do robô/IA da Central. Não é uma pessoa."], sem + "av");
+  const cab = selo + " CENTRAL DF • CONFIRMAÇÃO DE PLANTÃO\nID: " + id + "\n" + aviso + "\n\n";
+  return { id, texto: cab + saud + ", @" + p.escalado + ". " + abertura + "Plantão " + rel + " (" + diaL + " " + cur + ", " + hor + ") no " + setor + " está confirmado? " + fecho };
+}
+async function garantiaPergunta() {
+  if (demo || !sessao) return;
+  const agora = Date.now(), b = brt(agora);
+  if (b.h < 8 || b.h >= 21) return;                                   // so de dia (08h as 20h59)
+  if (agora - Garantia.ultimo < 150000) return; Garantia.ultimo = agora;
+  await carregarPlant(true); if (!Plant.setores.length || Plant.erro) return;
+  const hoje = numData(agora), ativos = new Set(plSetores().map(s => s.id));
+  const alvos = plItens().filter(x => x.data === hoje && ativos.has(x.setor_id) && x.escalado && !x.confirmado && x.ini > agora + 5 * 60000 && x.escalado.indexOf("?") < 0);
+  if (!alvos.length) return;
+  const inicioDia = msDeNum(hoje, 0);
+  let jaPerg = [], fila = [];
+  try {
+    jaPerg = await api("/rest/v1/dados?select=conteudo&tabela=eq.msg&alterado_ms=gt." + inicioDia + "&conteudo-%3E%3Etipo=eq.ENVIADO&conteudo-%3E%3Etexto=ilike.*confirmado%3F*&limit=300");
+    fila = await api("/rest/v1/central_envios?select=origem&origem=like.GARANTIA*&criado_ms=gt." + inicioDia + "&limit=200");
+  } catch (_) { return; }
+  const perguntados = new Set(jaPerg.map(x => x.conteudo && x.conteudo.chave_plantao).filter(Boolean));
+  const naFila = new Set(fila.map(x => String(x.origem || "").replace("GARANTIA|", "")));
+  const todos = plItens(); let n = 0;
+  for (const p of alvos) {
+    if (n >= 3) break;
+    if (perguntados.has(p.chave) || naFila.has(p.chave) || Garantia.feitos.has(p.chave)) continue;
+    // continuacao de turno (a mesma pessoa vem do plantao anterior do setor): ja esta la, nao pergunta
+    if (todos.some(x => x.setor_id === p.setor_id && x.fim === p.ini && x.nome === p.escalado)) continue;
+    const f = frasePergunta(p, agora);
+    try {
+      await api("/rest/v1/central_envios", { metodo: "POST", cab: { Prefer: "return=minimal" }, corpo: { setor_id: p.setor_id, texto: f.texto, origem: "GARANTIA|" + p.chave, estado: "PENDENTE", tentativas: 0, criado_ms: agora, atualizado_ms: agora } });
+      Garantia.feitos.add(p.chave); n++;
+      registrarLog("auto", "Pergunta de confirmação (garantia)", "CONCLUIDO", "O app ainda não tinha perguntado a " + p.escalado + " no " + nomeSetor(p.setor_id) + ". Coloquei a pergunta na fila; o celular manda no grupo.");
+    } catch (e) { registrarErroJs("garantia: " + (e && e.message)); }
+  }
+}
+setInterval(() => { garantiaPergunta().catch(e => registrarErroJs("garantia: " + (e && e.message))); }, 60000);
 
 $("entrar").onclick = entrar;
 $("senha").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
