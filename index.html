@@ -1172,6 +1172,71 @@ async function tratar(original, rowId) {
   return { estado: "ERRO", resp: "Não entendi “" + original.slice(0, 120) + "”. Anotei para aprender. Diga ajuda para ver exemplos.", dados: { desconhecido: true } };
 }
 
+
+// ---------- aprendizado: guarda toda frase e aprende o que o administrador ensinar ----------
+Voz.dic = null; Voz.dicT = 0;
+async function carregarDic() {
+  if (demo) return {};
+  if (Voz.dic && Date.now() - Voz.dicT < 60000) return Voz.dic;
+  try { const l = await api("/rest/v1/central_dicionario?select=frase,equivale_a"); const m = {}; (l || []).forEach(x => { m[x.frase] = x.equivale_a; }); Voz.dic = m; Voz.dicT = Date.now(); } catch (_) { Voz.dic = Voz.dic || {}; }
+  return Voz.dic;
+}
+function limpaFrase(t) { return normV(t).replace(/^(?:(?:ei|oi|ola|ok|hey|e ai|entao)\s+)?central\s+(?!park)/, "").replace(/\b(por favor|pfv|obrigado|obrigada)\b/g, " ").replace(/\s+/g, " ").trim(); }
+const RE_ENSINA = /^(?:quando eu (?:disser|falar|digo|falo)|se eu (?:disser|falar)|aprenda?|aprender|ensino|vou te ensinar|eu ensino)\s+(?:que\s+)?(.+?)\s+(?:entenda|entende|significa|quer dizer|equivale a|e o mesmo que|e igual a|e como|e igual)\s+(.+)$/;
+async function registrarFrase(original, entendida) {
+  if (demo) return;
+  const f = limpaFrase(original); if (!f || f.length < 2) return;
+  try { await api("/rest/v1/rpc/central_registrar_frase", { metodo: "POST", corpo: { p_frase: f, p_original: String(original).slice(0, 300), p_entendida: !!entendida } }); } catch (_) {}
+}
+const tratarBase = tratar;
+tratar = async function (original, rowId) {
+  const f = limpaFrase(original);
+  const mEns = f.match(RE_ENSINA);
+  if (mEns) {
+    const x = mEns[1].trim(), y = mEns[2].trim();
+    if (x.length < 2 || y.length < 2 || x === y) return { estado: "ERRO", resp: "Não entendi o que ensinar. Diga assim: quando eu disser cadê o pessoal, entenda quem está disponível." };
+    const bom = pontuar(y).length > 0 || achaSetor(y).setor || achaPessoa(y).nome;
+    if (!bom) return { estado: "ERRO", resp: "Não conheço “" + y + "”. Ensine usando uma frase que eu já entenda, como quem está disponível, resumo ou varredura." };
+    if (demo) return { estado: "CONCLUIDO", resp: "Modo demonstração: não gravei. Em uso real eu guardaria que " + x + " significa " + y + "." };
+    try {
+      await api("/rest/v1/central_dicionario?on_conflict=frase", { metodo: "POST", cab: { Prefer: "resolution=merge-duplicates,return=minimal" }, corpo: { frase: x, equivale_a: y } });
+      Voz.dic = null; await registrarFrase(x, true);
+      return { estado: "CONCLUIDO", resp: "Aprendi. Quando você disser " + x + ", eu entendo " + y + "." };
+    } catch (e) { return { estado: "ERRO", resp: "Não consegui gravar o aprendizado: " + String(e.message).slice(0, 100) }; }
+  }
+  if (/^(?:o que (?:voce )?(?:nao entendeu|nao entendi|aprendeu|ja aprendeu|sabe de novo)|frases (?:que )?(?:nao entendi|nao entendeu|novas)|aprendizado)$/.test(f) && !demo) {
+    try {
+      const nao = await api("/rest/v1/central_aprendizado?select=original,vezes&entendida=eq.false&order=ultima_ms.desc&limit=5");
+      const dic = await carregarDic(); const n = Object.keys(dic).length;
+      const total = await api("/rest/v1/central_aprendizado?select=frase&limit=1000");
+      let r = "Guardei " + total.length + " frases diferentes e sei " + n + " expressões que você me ensinou. ";
+      r += nao.length ? "Não entendi: " + nao.map(x => "“" + x.original + "” (" + x.vezes + "x)").join("; ") + ". Me ensine dizendo: quando eu disser tal frase, entenda tal comando." : "Não há frases pendentes que eu não tenha entendido.";
+      return { estado: "CONCLUIDO", resp: r };
+    } catch (e) { return { estado: "ERRO", resp: "Não consegui ler o aprendizado: " + String(e.message).slice(0, 100) }; }
+  }
+  let entrada = original;
+  const dic = await carregarDic();
+  if (dic[f]) { entrada = dic[f]; try { api("/rest/v1/central_dicionario?frase=eq." + encodeURIComponent(f), { metodo: "PATCH", cab: { Prefer: "return=minimal" }, corpo: { usos: 1 } }); } catch (_) {} }
+  const r = await tratarBase(entrada, rowId);
+  registrarFrase(original, !(r && r.dados && r.dados.desconhecido));
+  return r;
+};
+
+
+// ---------- auto-atualizacao: se a pagina publicada mudar, recarrega sozinha (entra de novo pelo "manter conectado") ----------
+(function () {
+  let base = null;
+  async function conferir() {
+    try {
+      const t = await (await fetch(location.origin + location.pathname + "?v=" + Date.now(), { cache: "no-store" })).text();
+      const h = t.length + ":" + t.slice(-200);
+      if (base === null) { base = h; return; }
+      if (h !== base && typeof sessao !== "undefined" && sessao && !formAberto) location.reload();
+    } catch (_) {}
+  }
+  setTimeout(conferir, 20000); setInterval(conferir, 5 * 60000);
+})();
+
 // ---------- voz (falar) ----------
 const RE_FEM = /maria|francisca|thalita|fernanda|luciana|vitoria|feminin|female/i, RE_MASC = /daniel|antonio|ricardo|felipe|donato|humberto|julio|masculin|\bmale/i;
 function prefVoz() { try { return JSON.parse(localStorage.getItem("df_voz") || "{}") || {}; } catch (_) { return {}; } }
