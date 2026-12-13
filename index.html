@@ -1435,7 +1435,8 @@ async function comandoLocal(texto, origem) {
 function ouvirNoPc() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { registrarLog("pc", "Microfone", "ERRO", "Este navegador não tem reconhecimento de voz."); return; }
-  if (Voz.ouvindo) { Voz.ouvindo = false; try { Voz.rec.stop(); } catch (_) {} desenharVoz(); return; }
+  if (Voz.ouvindo) { Voz.ouvindo = false; try { localStorage.setItem("df_mic_auto", "0"); } catch (_) {} try { Voz.rec.stop(); } catch (_) {} desenharVoz(); return; }
+  try { localStorage.setItem("df_mic_auto", "1"); } catch (_) {}
   const r = new SR(); r.lang = "pt-BR"; r.continuous = true; r.interimResults = false; Voz.rec = r; Voz.ouvindo = true;
   r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) { const tx = e.results[i][0].transcript.trim(); if (/\bcentral\b/.test(normV(tx))) comandoLocal(tx, "pc-voz"); } };
   r.onend = () => { if (Voz.ouvindo) { try { r.start(); } catch (_) {} } };
@@ -1468,6 +1469,8 @@ function desenharVoz() {
 }
 function iniciarVoz() {
   if (Voz.tBat) return;
+  // Microfone abre sozinho nas próximas vezes (depois que o Michael clicou em OUVIR NO PC uma vez e permitiu o microfone).
+  setTimeout(() => { try { if (!Voz.ouvindo && localStorage.getItem("df_mic_auto") === "1") ouvirNoPc(); } catch (_) {} }, 4000);
   try { if (navigator.getBattery) navigator.getBattery().then(b => { Voz.bateria = b; }); } catch (_) {}
   if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; }
   baterCoracao(); Voz.tBat = setInterval(baterCoracao, 30000);
