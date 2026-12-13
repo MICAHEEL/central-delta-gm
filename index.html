@@ -159,6 +159,92 @@
   .pl-c h4 { margin:0 0 6px; font-size:13px; letter-spacing:.6px; color:var(--cinza); } .pl-c .n { font-size:19px; font-weight:700; }
   .pl-c small { display:block; color:var(--cinza); margin-top:3px; font-size:12px; }
   .pl-t { width:100%; border-collapse:collapse; } .pl-t td, .pl-t th { padding:6px 8px; border-bottom:1px solid var(--linha); font-size:13px; text-align:left; }
+  /* ===== CENTRAL 1.4: visual novo ===== */
+  body { background:radial-gradient(1200px 600px at 85% -10%, rgba(52,201,133,.10), transparent 60%), radial-gradient(900px 500px at -10% 110%, rgba(111,168,255,.09), transparent 55%), var(--fundo); }
+  body:not(.escuro) { background:radial-gradient(1200px 600px at 85% -10%, rgba(44,147,166,.12), transparent 60%), var(--fundo); }
+  #app { grid-template-columns:262px 1fr; }
+  #menu { background:linear-gradient(180deg,var(--lateral),#05080c); border-right:1px solid var(--linha); padding:20px 14px; gap:3px; }
+  #menu .marca { padding:4px 8px 20px; }
+  #menu .marca .logo { box-shadow:0 0 0 0 rgba(52,201,133,.5); animation:ondaLogo 2.6s infinite; }
+  @keyframes ondaLogo { 0% { box-shadow:0 0 0 0 rgba(52,201,133,.45); } 70% { box-shadow:0 0 0 14px rgba(52,201,133,0); } 100% { box-shadow:0 0 0 0 rgba(52,201,133,0); } }
+  #menu .nav { border-radius:12px; padding:11px 14px; font-size:13.5px; transition:background .15s, transform .15s; position:relative; }
+  #menu .nav:hover { background:rgba(255,255,255,.08); transform:translateX(2px); }
+  #menu .nav.ativo { background:linear-gradient(90deg,var(--destaque),var(--destaque2)); box-shadow:0 6px 18px rgba(52,201,133,.22); }
+  #menu .nav .bdg { margin-left:auto; min-width:22px; text-align:center; font-size:11px; font-weight:800; border-radius:11px; padding:2px 7px; background:var(--vermelho); color:#fff; display:none; }
+  #menu .nav .bdg.on { display:inline-block; }
+  #menu .sep { margin:10px 10px 4px; font-size:10px; letter-spacing:2px; color:var(--suave); }
+  main { padding:18px 26px 34px; }
+  .topo h1 { font-size:26px; letter-spacing:.3px; }
+  .cartao, .v14card { background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0)),var(--cartao); border:1px solid var(--linha); border-radius:20px; padding:18px; box-shadow:var(--sombra); }
+  .v14card { margin-bottom:16px; }
+  .v14card h3 { margin:0 0 12px; display:flex; align-items:center; gap:8px; }
+  .v14card .sl { margin:5px 0; font-size:13px; }
+  .v14card .ajuda { margin:2px 0 8px; }
+  .pl-t th { color:var(--cinza); font-size:11px; letter-spacing:1px; font-weight:700; }
+  .pl-t td { font-variant-numeric:tabular-nums; }
+
+  /* faixa ao vivo */
+  #vivoBarra { display:flex; align-items:center; gap:10px 18px; flex-wrap:wrap; padding:11px 18px; margin:0 0 16px; border-radius:18px; border:1px solid var(--linha); background:linear-gradient(90deg,rgba(52,201,133,.16),rgba(52,201,133,0) 55%),var(--cartao); box-shadow:var(--sombra); position:sticky; top:0; z-index:5; backdrop-filter:blur(6px); }
+  #vivoBarra .pulso { width:11px; height:11px; margin:0; box-shadow:0 0 0 0 rgba(52,201,133,.6); animation:pisca 1.4s infinite, ondaLogo 2s infinite; }
+  #vivoBarra .vb-vivo { font-weight:800; letter-spacing:2px; font-size:12px; color:var(--verde); }
+  #vbRel { font-family:Consolas,"Cascadia Mono",monospace; font-size:22px; font-weight:700; letter-spacing:1px; font-variant-numeric:tabular-nums; }
+  .vb-est { font-weight:800; letter-spacing:1.2px; font-size:12px; padding:5px 12px; border-radius:20px; }
+  .vb-est.ok { background:rgba(52,201,133,.16); color:var(--verde); } .vb-est.alerta { background:rgba(240,96,92,.16); color:var(--vermelho); animation:pisca 1.6s infinite; }
+  .vb-i { font-size:12px; color:var(--cinza); } .vb-i.ok { color:var(--verde); } .vb-i.alerta { color:var(--vermelho); }
+  .vb-ult { flex:1; min-width:220px; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  /* heroi */
+  .v14hero { display:flex; flex-wrap:wrap; gap:18px 28px; align-items:center; padding:22px 26px; border-radius:24px; margin-bottom:18px; border:1px solid var(--linha); position:relative; overflow:hidden; background:linear-gradient(120deg,rgba(52,201,133,.18),rgba(52,201,133,.02) 60%),var(--cartao); }
+  .v14hero.atencao { background:linear-gradient(120deg,rgba(242,184,75,.22),rgba(242,184,75,.02) 60%),var(--cartao); }
+  .v14hero.grave { background:linear-gradient(120deg,rgba(240,96,92,.24),rgba(240,96,92,.03) 60%),var(--cartao); }
+  .v14hero::after { content:""; position:absolute; inset:0; background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.07) 50%,transparent 60%); transform:translateX(-100%); animation:varre 5s infinite; pointer-events:none; }
+  @keyframes varre { to { transform:translateX(100%); } }
+  .v14hero .hl { flex:1 1 280px; }
+  .v14hero .hs { font-size:30px; font-weight:800; letter-spacing:.3px; line-height:1.15; }
+  .v14hero .hd { color:var(--cinza); margin-top:6px; max-width:520px; }
+  .v14hero .hn { display:flex; flex-wrap:wrap; gap:10px 26px; }
+  .v14hero .n1 { min-width:92px; } .v14hero .n1 b { display:block; font-size:34px; line-height:1.05; font-variant-numeric:tabular-nums; } .v14hero .n1 span { color:var(--cinza); font-size:11.5px; letter-spacing:.3px; }
+
+  /* colunas */
+  .v14cols { display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:18px; align-items:start; }
+  @media (max-width:1180px) { .v14cols { grid-template-columns:1fr; } }
+  .v14card.sticky { position:sticky; top:74px; max-height:calc(100vh - 100px); overflow:auto; }
+  .feed { display:flex; flex-direction:column; gap:2px; }
+  .v14ev { display:grid; grid-template-columns:46px 78px 1fr; gap:8px; align-items:baseline; padding:6px 4px; border-bottom:1px solid var(--linha); font-size:12.5px; }
+  .v14ev:last-child { border-bottom:0; }
+  .v14ev .t { color:var(--cinza); font-family:Consolas,monospace; font-size:11.5px; }
+  .v14ev .k { font-size:9.5px; font-weight:800; letter-spacing:1px; padding:2px 7px; border-radius:10px; text-align:center; background:var(--campo); color:var(--cinza); }
+  .v14ev .k.erro { background:rgba(240,96,92,.16); color:var(--vermelho); } .v14ev .k.cura { background:rgba(52,201,133,.16); color:var(--verde); }
+  .v14ev .k.troca { background:rgba(111,168,255,.18); color:var(--azul); } .v14ev .k.canal { background:rgba(242,184,75,.18); color:var(--amarelo); } .v14ev .k.aprendizado { background:rgba(180,140,255,.18); color:#b99cff; }
+  .v14ev.erro .x { color:var(--vermelho); } .v14ev.aviso .x { color:var(--amarelo); }
+  .v14ev.novo { animation:entra .9s ease-out; }
+  @keyframes entra { from { background:rgba(52,201,133,.28); transform:translateY(-6px); opacity:.2; } to { background:transparent; transform:none; opacity:1; } }
+
+  /* setores */
+  .v14grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px; margin-bottom:16px; }
+  .v14setor { background:var(--cartao); border:1px solid var(--linha); border-radius:20px; padding:14px 16px 12px; position:relative; overflow:hidden; box-shadow:var(--sombra); transition:transform .15s, border-color .15s; }
+  .v14setor:hover { transform:translateY(-2px); border-color:var(--destaque); }
+  .v14setor::before { content:""; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--suave); }
+  .v14setor.v::before { background:var(--verde); box-shadow:0 0 18px var(--verde); } .v14setor.r::before { background:var(--vermelho); box-shadow:0 0 18px var(--vermelho); animation:pisca 1.8s infinite; }
+  .v14setor .tp { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .v14setor h4 { margin:0; font-size:12.5px; letter-spacing:1.4px; color:var(--cinza); }
+  .v14setor .hor { font-size:12px; color:var(--cinza); margin-top:8px; font-variant-numeric:tabular-nums; }
+  .v14setor .nome { font-size:23px; font-weight:800; letter-spacing:.3px; margin:1px 0 4px; } .v14setor .nome.sem { font-size:16px; color:var(--suave); font-weight:600; margin-top:12px; }
+  .v14setor .sit { font-size:12px; font-weight:800; letter-spacing:.6px; } .v14setor.v .sit { color:var(--verde); } .v14setor.r .sit { color:var(--vermelho); }
+  .v14setor small { display:block; color:var(--cinza); font-size:11.5px; margin-top:3px; } .v14setor small.sug { color:var(--amarelo); }
+  .v14chip { display:inline-block; font-size:9.5px; font-weight:800; letter-spacing:1px; padding:3px 9px; border-radius:20px; background:var(--campo); color:var(--cinza); white-space:nowrap; }
+  .v14chip.ok { background:rgba(52,201,133,.16); color:var(--verde); } .v14chip.alerta, .v14chip.critico { background:rgba(240,96,92,.16); color:var(--vermelho); } .v14chip.atencao { background:rgba(242,184,75,.18); color:var(--amarelo); }
+
+  /* acompanhamento / erros */
+  .v14ac { border:1px solid var(--linha); border-left:5px solid var(--amarelo); border-radius:14px; padding:10px 14px; margin-bottom:10px; background:var(--campo); }
+  .v14ac.critico { border-left-color:var(--vermelho); }
+  .v14ac .top { display:flex; align-items:center; gap:10px; flex-wrap:wrap; } .v14ac .tx { flex:1; font-weight:600; min-width:200px; } .v14ac .h { color:var(--cinza); font-size:12px; }
+  .v14ac .passos { margin-top:6px; } .passo { font-size:12.5px; color:var(--cinza); padding:2px 0 2px 10px; border-left:2px solid var(--linha); margin:3px 0; }
+  .v14ac .acoes { display:flex; gap:8px; margin-top:8px; } .v14tr { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--linha); flex-wrap:wrap; } .v14tr .tx { flex:1; min-width:240px; } .v14tr .t { color:var(--cinza); font-size:12px; min-width:92px; }
+  button.peq { padding:6px 12px; font-size:11px; border-radius:10px; }
+  .v14kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:16px; }
+  .v14k { background:var(--cartao); border:1px solid var(--linha); border-radius:18px; padding:14px 16px; } .v14k b { display:block; font-size:30px; line-height:1.1; font-variant-numeric:tabular-nums; } .v14k span { color:var(--cinza); font-size:12px; }
+  .v14ver { padding:8px 0; border-bottom:1px solid var(--linha); } .v14ver b { display:block; margin-bottom:3px; }
 </style>
 </head>
 <body>
@@ -188,6 +274,13 @@
   <aside id="menu">
     <div class="marca"><div class="logo">DF</div><div><b>DELTA FORCE</b><small>CENTRAL</small></div></div>
     <button class="nav ativo" id="navPlant"><i>&#9632;</i> Plantões</button>
+    <button class="nav" id="navErros"><i>&#9888;</i> Erros <b class="bdg" id="bdgErros"></b></button>
+    <button class="nav" id="navTrocas"><i>&#8646;</i> Trocas <b class="bdg" id="bdgTrocas"></b></button>
+    <button class="nav" id="navCanais"><i>&#8982;</i> Canais</button>
+    <button class="nav" id="navAprend"><i>&#9672;</i> Aprendizado</button>
+    <button class="nav" id="navAtualiz"><i>&#8679;</i> Atualizações</button>
+    <button class="nav" id="navDiario"><i>&#9776;</i> Diário</button>
+    <div class="sep">CHAMADOS E VOZ</div>
     <button class="nav" id="navPainel"><i>&#9673;</i> Painel</button>
     <button class="nav" id="navNovo"><i>&#43;</i> Novo chamado</button>
     <button class="nav" id="navRel"><i>&#9776;</i> Relatórios</button>
@@ -200,11 +293,18 @@
     </div>
   </aside>
   <main>
+    <div id="vivoBarra"><span class="pulso"></span><span class="vb-vivo">AO VIVO</span><span id="vbRel">--:--:--</span><span id="vbEstado" class="vb-est ok">TUDO EM ORDEM</span><span id="vbMon" class="vb-i"></span><span id="vbCanais" class="vb-i"></span><span id="vbCiclo" class="vb-i"></span><span id="vbUlt" class="vb-i vb-ult"></span></div>
     <div id="faixa"></div>
     <section id="vistaPlant" style="display:none">
       <div class="topo"><h1>Plantões agora</h1><button class="sec" id="plAtualizar">ATUALIZAR</button></div>
       <div id="plRaiz"></div>
     </section>
+    <section id="vistaErros" style="display:none"><div class="topo"><h1>Erros</h1></div><div id="erRaiz"></div></section>
+    <section id="vistaTrocas" style="display:none"><div class="topo"><h1>Trocas de plantão</h1></div><div id="trRaiz"></div></section>
+    <section id="vistaCanais" style="display:none"><div class="topo"><h1>Canais dos grupos</h1></div><div id="caRaiz"></div></section>
+    <section id="vistaAprend" style="display:none"><div class="topo"><h1>Aprendizado</h1></div><div id="apRaiz"></div></section>
+    <section id="vistaAtualiz" style="display:none"><div class="topo"><h1>Atualização do sistema e implementação</h1></div><div id="atRaiz"></div></section>
+    <section id="vistaDiario" style="display:none"><div class="topo"><h1>Diário da Central</h1></div><div id="diRaiz"></div></section>
     <section id="vistaPainel" style="display:none">
       <div class="topo"><h1>Painel da Central</h1><button id="btNovo">+ NOVO CHAMADO</button></div>
       <div id="kpis"></div>
@@ -1587,8 +1687,9 @@ $("vzTexto").addEventListener("keydown", e => { if (e.key === "Enter") enviarVz(
 // DELTA PRO 1.0 (13/12/2026): painel de PLANTOES igual ao do celular, cerebro de conversa, blindagem e rotina diaria.
 // Tudo gratuito: regras + busca aproximada no proprio navegador. Nada aqui paga servico nem envia mensagem sozinho.
 // =====================================================================
-const VERSAO_CENTRAL = "DELTA PRO 1.3";
+const VERSAO_CENTRAL = "DELTA PRO 1.4";
 const NOVIDADES = [
+  "Cérebro 1.4: visual novo ao vivo, abas de erros, trocas, canais, aprendizado, atualizações e diário; trocas informadas no grupo são gravadas na escala e avisadas.",
   "Garantia: se o app não tiver perguntado, até as 8h, se o plantão de hoje está confirmado, eu coloco a mesma pergunta na fila e o celular manda no grupo.",
   "Autocura: me corrijo sozinha, uso a hora do servidor e a cópia diária do banco não abre mais janela.",
   "Vigia: só falo o que importa para o serviço (quem não assumiu, grupo sem canal, mensagem que não chegou, monitor sem sinal), já com a causa e a ação, e aviso quando resolve.",
@@ -1704,7 +1805,7 @@ function tabelaPl(cols, linhas) {
   linhas.forEach(l => { const tr = el("tr"); l.forEach(c => tr.appendChild(el("td", "", c))); t.appendChild(tr); }); return t;
 }
 function cartaoPl(titulo) { const c = el("div", "cartao"); c.style.marginTop = "16px"; c.appendChild(el("h3", "", titulo)); return c; }
-function desenharPlant() {
+function desenharPlantAntigo() {
   const raiz = $("plRaiz"); if (!raiz) return; raiz.textContent = "";
   const agora = Date.now();
   if (!Plant.cargaMs) { raiz.appendChild(el("div", "vazio", Plant.erro || "Carregando plantões...")); return; }
@@ -2362,6 +2463,619 @@ async function garantiaPergunta() {
   }
 }
 setInterval(() => { garantiaPergunta().catch(e => registrarErroJs("garantia: " + (e && e.message))); }, 60000);
+
+// =====================================================================
+// CENTRAL 1.4 (13/12/2026) - CEREBRO: diario, erros, autocura, canais, trocas, aprendizado, atualizacoes
+// =====================================================================
+const V14 = {
+  diario: [], erros: {}, lista: [], trocas: [], colab: [], colabEm: 0, trocaMax: 0, fila: { pend: 0, env: 0, falhou: 0, hoje: 0, esperando: 0 },
+  canais: { prontos: null, em: 0, ult: {}, ok: false }, aprend: { padroes: {}, duvidas: [], desconhecidos: {}, promovidos: {}, descartados: {}, apelidos: {} },
+  atualiz: [], proc: new Set(), cursor: 0, curaHoje: 0, filtro: "TODOS", ini: Date.now(), cicloEm: 0, canalDia: "", salvarAprend: 0, ocupado: {}
+};
+const V14_VERSOES = [
+  { v: "1.4", d: "13/12/2026", t: ["Visual novo, sempre ao vivo, com faixa do cérebro, diário e feed em tempo real.", "Abas Erros, Trocas, Canais, Aprendizado, Atualizações e Diário.", "Autocura: fila de envios destravada sozinha, reenvio quando o canal volta, mensagens velhas descartadas.", "Teste de canal de cada grupo (o celular monitor informa quais grupos têm o Responder pronto).", "Trocas no grupo: identifica, grava na escala (com histórico e desfazer) e avisa no grupo.", "Sugestão de cobertura quando o plantão não é assumido (só quem está de folga, regra dos 2 plantões seguidos)."] },
+  { v: "1.3", d: "13/12/2026", t: ["Garantia da pergunta de confirmação: se o app não perguntou até 8h, a Central coloca a mesma frase na fila."] },
+  { v: "1.2", d: "13/12/2026", t: ["Autocura: hora do servidor, cópia diária sem janela, recarga sozinha em falha."] },
+  { v: "1.1", d: "13/12/2026", t: ["Vigia: só fala o que importa, com causa e ação; avisa quando resolve."] },
+  { v: "1.0", d: "12/12/2026", t: ["Painel PLANTÕES, voz natural e conversa livre."] }
+];
+function v14Guardar(k, v) { try { localStorage.setItem("df14_" + k, JSON.stringify(v)); } catch (_) {} }
+function v14Ler(k, pad) { try { const t = localStorage.getItem("df14_" + k); return t ? JSON.parse(t) : pad; } catch (_) { return pad; } }
+function v14El(pai, tag, cls, txt) { const e = el(tag, cls, txt); if (pai) pai.appendChild(e); return e; }
+function nrm(t) { return String(t || "").replace(/[⁦-⁩‎‏‪-‮]/g, "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, " ").trim(); }
+function v14HojeTxt(ms) { const t = brt(ms); return String(t.d).padStart(2, "0") + "/" + String(t.m).padStart(2, "0") + " " + hhmm(ms); }
+
+// ---------- diario: tudo que a Central faz, visivel ----------
+const V14_TIPOS = ["TODOS", "ERRO", "CURA", "TROCA", "ENVIO", "CANAL", "APRENDIZADO", "SISTEMA"];
+function diario(tipo, texto, nivel) {
+  const e = { em: Date.now(), tipo, texto: String(texto).slice(0, 400), nivel: nivel || "info", novo: true };
+  V14.diario.unshift(e); if (V14.diario.length > 600) V14.diario.length = 600;
+  if (tipo === "CURA") V14.curaHoje++;
+  v14Guardar("diario", V14.diario.slice(0, 250).map(x => ({ em: x.em, tipo: x.tipo, texto: x.texto, nivel: x.nivel })));
+  if (vista === "plant" || vista === "diario") v14Feed();
+  return e;
+}
+(function () { const d = v14Ler("diario", []); d.forEach(x => { x.novo = false; }); V14.diario = d; V14.aprend.apelidos = v14Ler("apelidos", {}); const a = v14Ler("aprend", null); if (a) Object.assign(V14.aprend, a); V14.atualiz = v14Ler("atualiz", []); V14.proc = new Set(v14Ler("proc", [])); V14.cursor = v14Ler("cursor", 0); V14.lista = v14Ler("erros", []); })();
+const _rl14 = registrarLog;
+registrarLog = function (origem, texto, estado, resp) {
+  _rl14(origem, texto, estado, resp);
+  try { if (origem === "auto" && texto === "Vigia") return; diario(estado === "ERRO" ? "ERRO" : "SISTEMA", (texto || "") + (resp ? ": " + resp : ""), estado === "ERRO" ? "erro" : "info"); } catch (_) {}
+};
+
+// ---------- erros: abertos saem da tela principal e vao para a aba Erros quando resolvem ----------
+function v14SincErros() {
+  const agora = Date.now(), ab = Vigia.achados;
+  Object.keys(ab).forEach(k => {
+    if (NIV[ab[k].niv] < 2 && !/^canal/.test(k)) return;
+    if (!V14.erros[k]) {
+      const r = { chave: k, niv: ab[k].niv, texto: ab[k].painel, desde: ab[k].primeira || agora, estado: "ABERTO", passos: [], resolvidoEm: 0, como: "" };
+      V14.erros[k] = r; V14.lista.unshift(r); diario("ERRO", "Novo: " + r.texto, "erro");
+    } else { V14.erros[k].texto = ab[k].painel; V14.erros[k].niv = ab[k].niv; }
+  });
+  Object.keys(V14.erros).forEach(k => {
+    const r = V14.erros[k]; if (r.estado !== "ABERTO" || ab[k]) return;
+    r.estado = "RESOLVIDO"; r.resolvidoEm = agora;
+    r.como = /^nao-assumiu/.test(k) ? "Assumiu o plantão (localização em tempo real ou foto no grupo)." : /^canal/.test(k) ? "Canal do grupo voltou: chegou mensagem e o Responder foi reaberto; os envios pendentes saem sozinhos." : /^entrega/.test(k) ? "Entrega confirmada no grupo (ou reenviada pelo app)." : k === "monitor" ? "O celular monitor voltou a dar sinal." : /^encerrado/.test(k) ? "Confirmação registrada." : (r.passos.length ? r.passos[r.passos.length - 1].texto : "Voltou ao normal; a Central continuou vigiando e confirmou.");
+    delete V14.erros[k]; diario("CURA", "Resolvido em " + fmtT(agora - r.desde) + ": " + r.texto + " | " + r.como);
+  });
+  if (V14.lista.length > 200) V14.lista.length = 200;
+  v14Guardar("erros", V14.lista.slice(0, 120));
+}
+function v14Passo(chave, texto) {
+  const r = V14.erros[chave]; if (!r) return;
+  if (r.passos.some(p => p.texto === texto)) return;
+  r.passos.push({ em: Date.now(), texto }); diario("CURA", texto);
+}
+function v14Registrar(chave, texto) { /* passo livre */ v14Passo(chave, texto); }
+
+// ---------- colaboradores, nomes e apelidos ----------
+async function v14Colab(force) {
+  if (!force && V14.colab.length && Date.now() - V14.colabEm < 600000) return;
+  if (demo) { V14.colab = ["MATEUS", "RONEY", "FABIO", "ALEXIS", "ARTHUR", "LEONCIO", "OTELINO", "MAYCON", "FELIPE"].map(n => ({ nome: n, n: n })); V14.colabEm = Date.now(); return; }
+  try {
+    const r = await api("/rest/v1/dados?select=chave,conteudo&tabela=eq.colaboradores&apagado=eq.false&limit=200");
+    V14.colab = (r || []).map(x => x.conteudo).filter(c => c && c.nome && Number(c.ativo) !== 0).map(c => ({ nome: nrm(c.nome), n: nrm(c.nome), ap: String(c.apelidos || "").split(/[,;]/).map(nrm).filter(Boolean) }));
+    V14.colabEm = Date.now();
+  } catch (_) {}
+}
+function v14AcharColab(nome) {
+  const n = nrm(nome); if (!n) return null;
+  const a = V14.aprend.apelidos[n]; if (a) return V14.colab.find(c => c.nome === a) || null;
+  return V14.colab.find(c => c.nome === n || (c.ap || []).includes(n)) || null;
+}
+function v14Nomes(N) {
+  const ach = [];
+  V14.colab.slice().sort((a, b) => b.nome.length - a.nome.length).forEach(c => {
+    const nomes = [c.nome].concat(c.ap || []).concat(Object.keys(V14.aprend.apelidos).filter(k => V14.aprend.apelidos[k] === c.nome));
+    nomes.forEach(nm => { if (!nm || nm.length < 3) return; const re = new RegExp("(^|[^A-Z])" + nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![A-Z])", "g"); let m; while ((m = re.exec(N))) { const pos = m.index + m[1].length; if (!ach.some(x => pos >= x.pos && pos < x.pos + x.len)) ach.push({ nome: c.nome, pos, len: nm.length }); } });
+  });
+  return ach.sort((a, b) => a.pos - b.pos);
+}
+function v14Arrobas(N) { const o = []; const re = /@([A-Z][A-Z0-9]{2,20})/g; let m; while ((m = re.exec(N))) o.push(m[1]); return o; }
+
+// ---------- canais: cada grupo tem o Responder pronto? (o celular monitor informa a cada ciclo) ----------
+const CANAIS_ID = "00000000-0000-4000-8000-000000000c02";
+async function v14Canais() {
+  if (demo) { V14.canais = { prontos: ["hotmart", "sao_bento", "remo_betim", "remo_sete_lagoas", "cidade_jardim", "afonso_pena", "bareto", "bernardo_monteiro"], em: Date.now() - 240000, ult: {}, ok: true }; return; }
+  try {
+    const r = await api("/rest/v1/central_comandos?select=resposta,atualizado_ms&id=eq." + CANAIS_ID);
+    if (r && r[0]) { V14.canais.prontos = String(r[0].resposta || "").split(",").filter(Boolean); V14.canais.em = Number(r[0].atualizado_ms) || 0; V14.canais.ok = true; }
+    else { V14.canais.ok = false; }
+    const de = Date.now() - 36 * 3600000;
+    const ms = await api("/rest/v1/dados?select=alterado_ms,s:conteudo-%3E%3Esetor_id,n:conteudo-%3E%3Enome&tabela=eq.msg&alterado_ms=gt." + de + "&conteudo-%3E%3Etipo=not.in.(ENVIADO,ENTREGA)&order=alterado_ms.desc&limit=1500");
+    const ult = {}; (ms || []).forEach(x => { if (x.s && !ult[x.s]) ult[x.s] = { em: Number(x.alterado_ms), nome: x.n }; });
+    V14.canais.ult = ult;
+  } catch (_) {}
+}
+function v14CanalFresco() { return V14.canais.ok && Date.now() - V14.canais.em < 26 * 60000; }
+function v14CanalPronto(setor) { return !!(V14.canais.prontos && V14.canais.prontos.includes(setor)); }
+function v14TesteDiario() {
+  const b = brt(), dia = numData(Date.now());
+  if (b.h < 6 || V14.canalDia === dia || !v14CanalFresco()) return;
+  V14.canalDia = dia; v14Guardar("canaldia", dia);
+  const sets = plSetores(), semc = sets.filter(s => !v14CanalPronto(s.id)).map(s => String(s.nome).toUpperCase());
+  diario("CANAL", "Teste diário de canais: " + (sets.length - semc.length) + " de " + sets.length + " grupos prontos para receber a Central" + (semc.length ? ". Sem canal: " + semc.join(", ") + ". Basta uma pessoa mandar uma mensagem no grupo." : "."), semc.length ? "aviso" : "info");
+}
+// achados extras para o vigia: aviso antecipado de grupo sem canal
+const _ca14 = coletarAchados;
+coletarAchados = function (agora) {
+  const A = _ca14(agora);
+  try {
+    if (v14CanalFresco()) {
+      plSetores().forEach(st => {
+        if (v14CanalPronto(st.id) || A.some(a => a.chave === "canal|" + st.id)) return;
+        const a = plAgora(st.id, agora), p = plProximo(st.id, agora);
+        const alvo = a || (p && p.ini - agora < 4 * 3600000 ? p : null); if (!alvo) return;
+        const f = "O grupo do " + nomeSetor(st.id) + " ainda não tem canal de escrita pronto na Central. Basta uma pessoa mandar uma mensagem no grupo; ao chegar, a Central volta a escrever sozinha.";
+        A.push({ chave: "canal-pronto|" + st.id, niv: "atencao", fala: f, painel: "Canal do grupo " + nomeSetor(st.id) + " ainda não está pronto (sem Responder)", acao: "" });
+      });
+    }
+  } catch (e) { registrarErroJs("canais: " + (e && e.message)); }
+  return A;
+};
+
+// ---------- fila de envios: destrava, reenvia quando o canal volta, descarta o que ficou velho ----------
+async function v14CurarFila() {
+  if (demo) { V14.fila = { pend: 0, env: 6, falhou: 0, hoje: 6, esperando: 0 }; return; }
+  const agora = Date.now(), b = brt(agora), ini = msDeNum(numData(agora), 0);
+  let l = [];
+  try { l = await api("/rest/v1/central_envios?select=id,setor_id,estado,tentativas,resultado,criado_ms,atualizado_ms,origem&criado_ms=gt." + (agora - 12 * 3600000) + "&order=criado_ms.desc&limit=150") || []; } catch (_) { return; }
+  const f = { pend: 0, env: 0, falhou: 0, hoje: 0, esperando: 0 };
+  for (const x of l) {
+    if (Number(x.criado_ms) >= ini) f.hoje++;
+    try {
+      if (x.estado === "ENVIANDO" && agora - Number(x.atualizado_ms) > 10 * 60000) {
+        await api("/rest/v1/central_envios?id=eq." + x.id + "&estado=eq.ENVIANDO", { metodo: "PATCH", cab: { Prefer: "return=minimal" }, corpo: { estado: "PENDENTE", resultado: "DESTRAVADO PELA CENTRAL", atualizado_ms: agora } });
+        diario("CURA", "Fila destravada: envio para " + nomeSetor(x.setor_id) + " estava preso há " + fmtT(agora - Number(x.atualizado_ms)) + " e voltou para a fila."); x.estado = "PENDENTE";
+      } else if (x.estado === "PENDENTE" && agora - Number(x.criado_ms) > 3 * 3600000) {
+        await api("/rest/v1/central_envios?id=eq." + x.id + "&estado=eq.PENDENTE", { metodo: "PATCH", cab: { Prefer: "return=minimal" }, corpo: { estado: "FALHOU", resultado: "EXPIRADO: ficou mais de 3 h na fila e perdeu o sentido", atualizado_ms: agora } });
+        diario("CURA", "Mensagem velha descartada da fila (" + nomeSetor(x.setor_id) + ", " + fmtT(agora - Number(x.criado_ms)) + " parada) para não sair fora de hora.", "aviso"); x.estado = "FALHOU";
+      } else if (x.estado === "FALHOU" && agora - Number(x.criado_ms) < 2 * 3600000 && !/EXPIRADO|REENFILEIRADO/.test(x.resultado || "") && v14CanalFresco() && v14CanalPronto(x.setor_id)) {
+        await api("/rest/v1/central_envios?id=eq." + x.id + "&estado=eq.FALHOU", { metodo: "PATCH", cab: { Prefer: "return=minimal" }, corpo: { estado: "PENDENTE", tentativas: 0, resultado: "REENFILEIRADO PELA CENTRAL: o canal do grupo voltou", atualizado_ms: agora } });
+        diario("CURA", "Envio que tinha falhado para " + nomeSetor(x.setor_id) + " foi recolocado na fila porque o canal do grupo voltou."); x.estado = "PENDENTE";
+      }
+    } catch (_) {}
+    if (x.estado === "PENDENTE" || x.estado === "ENVIANDO") f.pend++; else if (x.estado === "ENVIADO") f.env++; else if (x.estado === "FALHOU") f.falhou++;
+  }
+  V14.fila = f;
+}
+
+// ---------- cobertura: quando ninguem assumiu, quem pode cobrir (so quem esta de folga; max 2 seguidos, exceto HOTMART) ----------
+function v14Sugestao(p) {
+  try {
+    const todos = plItens(), ocupado = (nome, ini, fim) => todos.some(x => x.nome === nome && x.ini < fim && ini < x.fim);
+    const seguidos = (nome, ini) => { let n = 0, t = ini; for (let i = 0; i < 3; i++) { const a = todos.find(x => x.nome === nome && x.fim === t); if (!a) break; n++; t = a.ini; } return n; };
+    const ausente = p.nome || p.escalado;
+    const noSetor = {}; todos.filter(x => x.setor_id === p.setor_id && x.nome).forEach(x => { noSetor[x.nome] = (noSetor[x.nome] || 0) + 1; });
+    const carga = {}; todos.forEach(x => { if (x.nome) carga[x.nome] = (carga[x.nome] || 0) + 1; });
+    return V14.colab.map(c => c.nome).filter(n => n !== nrm(ausente) && !ocupado(n, p.ini, p.fim) && (p.setor_id === "hotmart" || seguidos(n, p.ini) < 2))
+      .sort((a, b) => (noSetor[b] || 0) - (noSetor[a] || 0) || (carga[a] || 0) - (carga[b] || 0)).slice(0, 3);
+  } catch (_) { return []; }
+}
+function v14CobrirPassos() {
+  Object.keys(V14.erros).forEach(k => {
+    if (k.indexOf("nao-assumiu|") !== 0) return;
+    const p = plItens().find(x => x.chave === k.split("|").slice(1).join("|")); if (!p) return;
+    const s = v14Sugestao(p);
+    if (s.length) v14Passo(k, "Sugestão de cobertura para " + nomeSetor(p.setor_id) + " (" + rotHor(p.horario) + "): " + s.join(", ") + ". São pessoas de folga nesse horário.");
+    v14Passo(k, "Cobrança já configurada segue saindo pelo app; fiquei vigiando localização em tempo real e foto no grupo.");
+  });
+  Object.keys(V14.erros).forEach(k => {
+    if (k.indexOf("canal|") === 0) {
+      const s = k.split("|")[1];
+      v14Passo(k, "Confirmei que o celular monitor " + (Plant.monMs && Date.now() - Plant.monMs < 20 * 60000 ? "está com sinal" : "está sem sinal") + "; as mensagens ficam na fila e saem sozinhas quando o grupo voltar.");
+      v14Passo(k, "Falta o botão Responder do grupo " + nomeSetor(s) + ": basta uma pessoa mandar uma mensagem de texto lá. Assim que chegar, o envio é refeito sem ninguém clicar.");
+    }
+    if (k === "monitor") v14Passo(k, "Celular monitor sem sinal: as mensagens ficam na fila e saem quando ele voltar. Nada se perde.");
+  });
+}
+
+// ---------- trocas de plantao informadas no grupo ----------
+function v14Datas(N, base) {
+  const hoje = numData(base), b = brt(base), out = new Set();
+  if (/\bHOJE\b/.test(N)) out.add(hoje);
+  if (/\bDEPOIS DE AMANHA\b/.test(N)) out.add(maisDias(hoje, 2)); else if (/\bAMANHA\b/.test(N)) out.add(maisDias(hoje, 1));
+  const resolve = (d, mo) => { let a = b.a, m = mo || b.m; let n = a * 10000 + m * 100 + d; if (!mo && n < maisDias(hoje, -1)) { m++; if (m > 12) { m = 1; a++; } n = a * 10000 + m * 100 + d; } return n; };
+  for (const m of N.matchAll(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/g)) { const d = +m[1], mo = +m[2]; if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12) { const a = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : b.a; out.add(a * 10000 + mo * 100 + d); } }
+  const g = /\bDIAS?\s+(\d{1,2}(?:\s*(?:,|E)\s*\d{1,2})*)(?:\s*\/\s*(\d{1,2}))?/.exec(N);
+  if (g) g[1].split(/\s*(?:,|E)\s*/).forEach(x => { const d = +x; if (d >= 1 && d <= 31) out.add(resolve(d, g[2] ? +g[2] : 0)); });
+  const dn = { DOMINGO: 0, SEGUNDA: 1, TERCA: 2, QUARTA: 3, QUINTA: 4, SEXTA: 5, SABADO: 6 }, wk = new Set(), dow = n => new Date(Date.UTC(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100)).getUTCDay();
+  for (const m of N.matchAll(/\b(DOMINGO|SEGUNDA|TERCA|QUARTA|QUINTA|SEXTA|SABADO)\b/g)) { for (let i = 0; i < 8; i++) { const n = maisDias(hoje, i); if (dow(n) === dn[m[1]]) { wk.add(n); break; } } }
+  const nomesDia = Array.from(N.matchAll(/\b(DOMINGO|SEGUNDA|TERCA|QUARTA|QUINTA|SEXTA|SABADO)\b/g)).map(m => dn[m[1]]);
+  let lista = Array.from(out);
+  if (lista.length && nomesDia.length) lista = lista.filter(n => nomesDia.includes(dow(n)));
+  else if (!lista.length) lista = Array.from(wk);
+  const lim = maisDias(hoje, 45);
+  lista = lista.filter(n => n <= lim);
+  return lista.filter(n => n >= hoje).sort((a, b) => a - b).slice(0, 6);
+}
+function v14AnalisarTroca(m) {
+  const c = m.conteudo || {}, setor = c.setor_id; if (!setor) return null;
+  let N = nrm(c.texto); if (N.length < 14) return null;
+  let rem = null; const pf = /^([A-Z][A-Z ]{1,20}): /.exec(N);
+  if (pf) { const k = v14AcharColab(pf[1]); if (k) { rem = k.nome; N = N.slice(pf[0].length); } }
+  if (!rem) { const k = v14AcharColab(c.nome || c.remetente); if (k) rem = k.nome; }
+  if (!/(NO MEU LUGAR|EM MEU LUGAR|NO LUGAR D|TROCA DE PLANTAO|TROCAR DE PLANTAO|TROCA COM|TROQUEI|NAO VOU|NAO VAI|NAO IRA|NAO POSSO|NAO CONSIGO|ASSUMIR O PLANTAO|ASSUMIRA|VAI COBRIR|IRA COBRIR|VAI NO LUGAR|IRA NO LUGAR|FICARA NO LUGAR|SUBSTITU)/.test(N)) return null;
+  if (/TROCA(R)? (O|A|DE) (CARRO|CACAMBA|LAMPADA|PNEU|OLEO|SENHA|BATERIA|FECHADURA|CADEADO|MOTORISTA)|TROCOU (O|A|DE) (CARRO|CACAMBA)/.test(N) && !/PLANTAO/.test(N)) return null;
+  const nomes = v14Nomes(N), outros = nomes.filter(x => x.nome !== rem);
+  const base = { setor, remetente: rem, texto: String(c.texto || "").replace(/[⁦-⁩‎‏]/g, "").slice(0, 300), em: Number(m.alterado_ms) || Date.now(), datas: v14Datas(N, Number(m.alterado_ms) || Date.now()) };
+  const desc = v14Arrobas(N).filter(a => !v14AcharColab(a));
+  let ausente = null, novo = null, padrao = null;
+  let mm;
+  if (/(NO|EM) MEU LUGAR|NO LUGAR DE MIM/.test(N) && rem) { padrao = "P1"; ausente = rem; const u = Array.from(new Set(outros.map(x => x.nome))); if (u.length === 1) novo = u[0]; }
+  else if ((mm = /\bNO LUGAR (?:DO|DA|DE|DOS)\s+/.exec(N))) {
+    padrao = "P2"; const depois = nomes.find(x => x.pos >= mm.index + mm[0].length - 1 && x.pos <= mm.index + mm[0].length + 2), antes = nomes.filter(x => x.pos < mm.index).pop();
+    if (depois) ausente = depois.nome;
+    if (antes && antes.nome !== ausente) novo = antes.nome; else if (rem && rem !== ausente && /\b(EU|VOU|IREI|FICAREI|ASSUMO)\b/.test(N.slice(0, mm.index + 3))) novo = rem;
+  }
+  else if (/TROCA (?:DE PLANTAO )?COM|TROQUEI COM|TROCAR (?:DE PLANTAO )?COM|TROCAREI COM/.test(N) && rem) { padrao = "P4"; ausente = rem; const u = Array.from(new Set(outros.map(x => x.nome))); if (u.length === 1) novo = u[0]; }
+  else if ((mm = /\b([A-Z]{3,20}) NAO (?:VAI|IRA|PODE IR|CONSEGUE IR|VEM)\b/.exec(N)) && v14AcharColab(mm[1])) {
+    padrao = "P3"; ausente = v14AcharColab(mm[1]).nome; const u = Array.from(new Set(nomes.filter(x => x.nome !== ausente).map(x => x.nome))); if (u.length === 1) novo = u[0];
+  }
+  else if (/NAO (?:VOU|POSSO|CONSIGO)/.test(N) && rem) { padrao = "P3"; ausente = rem; const u = Array.from(new Set(outros.map(x => x.nome))); if (u.length === 1) novo = u[0]; }
+  if (!padrao) return Object.assign(base, { padrao: null, motivo: "Frase de troca que eu ainda não entendo" });
+  return Object.assign(base, { padrao, ausente, novo, desconhecidos: desc });
+}
+async function v14Rows(setor, datas) {
+  const out = [];
+  for (const d of datas) { try { const r = await api("/rest/v1/dados?select=chave,conteudo&tabela=eq.escala&apagado=eq.false&chave=like." + encodeURIComponent(setor + "|" + d + "|") + "*"); (r || []).forEach(x => out.push(x)); } catch (_) {} }
+  return out;
+}
+async function v14Conflito(nome, rows) {
+  for (const r of rows) {
+    const p = { data: Number(r.conteudo.data), horario: r.conteudo.horario }, ini = plIni(p), fim = plFim(p);
+    for (const d of [maisDias(p.data, -1), p.data, maisDias(p.data, 1)]) {
+      let l = []; try { l = await api("/rest/v1/dados?select=chave,conteudo&tabela=eq.escala&apagado=eq.false&chave=like." + "*" + encodeURIComponent("|" + d + "|") + "*") || []; } catch (_) { continue; }
+      for (const x of l) { if (x.chave === r.chave || nrm(x.conteudo.escalado) !== nome) continue; const q = { data: Number(x.conteudo.data), horario: x.conteudo.horario }; if (plIni(q) < fim && ini < plFim(q)) return nomeSetor(x.conteudo.setor_id) + " " + q.horario + " (" + diaTxt(q.data) + ")"; }
+    }
+  }
+  return "";
+}
+async function v14Decidir(a, m) {
+  const agora = Date.now(), rec = { chave: m.chave, estado: "REVISAR", motivo: "", padrao: a.padrao, remetente: a.remetente, ausente: a.ausente, novo: a.novo, setor_id: a.setor, datas: a.datas, texto: a.texto, em: agora, rows: [] };
+  if (!a.padrao) { rec.estado = "DUVIDA"; rec.motivo = a.motivo; return rec; }
+  if (a.desconhecidos && a.desconhecidos.length) a.desconhecidos.forEach(n => { V14.aprend.desconhecidos[n] = (V14.aprend.desconhecidos[n] || 0) + 1; });
+  if (!a.ausente || !a.novo) { rec.motivo = "Não ficou claro quem sai e quem entra"; return rec; }
+  if (a.ausente === a.novo) { rec.motivo = "Mesmo nome nos dois lados"; return rec; }
+  let datas = a.datas, rows = [];
+  if (!datas.length) {
+    const hoje = numData(agora), cand = await v14Rows(a.setor, [hoje, maisDias(hoje, 1)]);
+    const meus = cand.filter(r => nrm(r.conteudo.escalado) === a.ausente && plFim({ data: Number(r.conteudo.data), horario: r.conteudo.horario }) > agora);
+    if (meus.length !== 1) { rec.motivo = meus.length ? "A mensagem não diz o dia e " + a.ausente + " tem mais de um plantão em seguida" : "A mensagem não diz o dia e não achei plantão de " + a.ausente + " hoje ou amanhã neste setor"; return rec; }
+    rows = meus; rec.datas = [Number(meus[0].conteudo.data)];
+  } else {
+    rows = (await v14Rows(a.setor, datas)).filter(r => nrm(r.conteudo.escalado) === a.ausente);
+    if (!rows.length) { rec.motivo = "Não achei plantão de " + a.ausente + " neste setor nos dias citados (" + datas.map(diaTxt).join(", ") + ")"; return rec; }
+    if (rows.length > datas.length) { rec.motivo = "Há mais de um plantão de " + a.ausente + " no mesmo dia; preciso saber qual"; return rec; }
+  }
+  rows = rows.filter(r => plFim({ data: Number(r.conteudo.data), horario: r.conteudo.horario }) > agora);
+  if (!rows.length) { rec.motivo = "Os plantões citados já passaram"; return rec; }
+  rec.rows = rows.map(r => ({ chave: r.chave, antes: r.conteudo }));
+  const conf = await v14Conflito(a.novo, rows); if (conf) { rec.motivo = a.novo + " já está escalado em " + conf; return rec; }
+  for (const r of rows) { try { const cf = await api("/rest/v1/dados?select=conteudo&tabela=eq.confirmacoes&apagado=eq.false&chave=eq." + encodeURIComponent(r.chave)); if (cf && cf.length) { rec.motivo = "O plantão de " + diaTxt(Number(r.conteudo.data)) + " já tem confirmação registrada"; return rec; } } catch (_) {} }
+  const terceiro = a.remetente && a.remetente !== a.ausente && a.remetente !== a.novo, promovido = (V14.aprend.promovidos[a.padrao] || 0) >= 3 && !(V14.aprend.descartados[a.padrao] || 0);
+  if (!a.remetente) { rec.motivo = "Não identifiquei quem escreveu"; return rec; }
+  if (terceiro && !promovido) { rec.motivo = "Quem avisou (" + a.remetente + ") não é nenhum dos dois; aguardo sua confirmação"; return rec; }
+  rec.estado = "APLICAR"; return rec;
+}
+function v14FraseTroca(rec, linhas) {
+  const dts = rec.datas.map(diaTxt), quando = dts.length > 1 ? "nos dias " + dts.slice(0, -1).join(", ") + " e " + dts[dts.length - 1] : "no dia " + dts[0];
+  const p = linhas[0].conteudo, hor = String(hIni(p.horario)).padStart(2, "0") + "H às " + String(hFim(p.horario)).padStart(2, "0") + "H";
+  const quem = rec.remetente && rec.remetente !== rec.ausente && rec.remetente !== rec.novo ? rec.remetente + " informou" : (rec.remetente === rec.novo ? rec.novo + " informou" : rec.ausente + " informou");
+  const agora = Date.now(), b = brt(agora), pad = n => String(n).padStart(2, "0"), setor = nomeSetor(rec.setor_id), sem = rec.chave + "tr";
+  const selo = escolheG(["🤖", "🛰️", "📡", "🛡️", "🔔", "🧭", "📋", "⚙️"], sem), tit = escolheG(["TROCA DE PLANTÃO REGISTRADA", "ESCALA ATUALIZADA", "TROCA REGISTRADA NA ESCALA", "ATUALIZAÇÃO DA ESCALA"], sem + "t");
+  const aviso = escolheG(["Mensagem automática do sistema (robô/IA). Não é uma pessoa.", "Sistema automático (robô/IA), não é uma pessoa.", "Mensagem do robô/IA da Central. Não é uma pessoa.", "Aviso do sistema automático (robô/IA)."], sem + "a");
+  const abre = escolheG(["", "Atenção: ", "Registro: ", "Atualização: "], sem + "b");
+  const id = "DF-" + pad(b.a % 100) + pad(b.m) + pad(b.d) + "-" + pad(b.h) + pad(b.mi) + "-" + siglaSetor(setor) + "-TR";
+  const meio = escolheG(["Troca registrada na escala, sem divergência.", "Já atualizei a escala; não há divergência.", "Escala atualizada, sem divergência.", "Troca anotada na escala oficial; tudo certo, sem divergência."], sem + "m");
+  return selo + " CENTRAL DF • " + tit + "\nID: " + id + "\n" + aviso + "\n\n" + abre + (rec.remetente === rec.ausente ? rec.ausente + " informou no grupo que o plantão " + quando + " (" + hor + ") no " + setor + " será assumido por @" + rec.novo + ". " : quem + " no grupo que @" + rec.novo + " assume o plantão " + quando + " (" + hor + ") no " + setor + " no lugar de " + rec.ausente + ". ") + meio;
+}
+async function v14Aplicar(rec, manual) {
+  const agora = Date.now(); if (V14.ocupado[rec.chave]) return; V14.ocupado[rec.chave] = 1;
+  try {
+    const frescas = []; for (const r of rec.rows) {
+      const cur = await api("/rest/v1/dados?select=conteudo,alterado_ms&tabela=eq.escala&apagado=eq.false&chave=eq." + encodeURIComponent(r.chave));
+      if (!cur || !cur[0] || nrm(cur[0].conteudo.escalado) !== rec.ausente) { rec.estado = "REVISAR"; rec.motivo = "A escala mudou enquanto eu analisava; confira"; await v14SalvarTroca(rec); return; }
+      frescas.push({ chave: r.chave, conteudo: Object.assign({}, cur[0].conteudo, { escalado: rec.novo }), antes: cur[0].conteudo, ts: Math.max(agora, Number(cur[0].alterado_ms) + 1) });
+    }
+    const desc = "TROCA PELA CENTRAL: " + rec.ausente + " -> " + rec.novo + " (" + nomeSetor(rec.setor_id) + ", " + rec.datas.map(diaTxt).join(", ") + ")";
+    rec.rows = frescas.map(f => ({ chave: f.chave, antes: f.antes }));
+    const lista = frescas.map((f, i) => ({ tabela: "escala", chave: f.chave, conteudo: f.conteudo, apagado: false, alterado_ms: f.ts + i, descricao: i === 0 ? desc : "" }));
+    rec.estado = "APLICADA"; rec.aplicadaEm = agora; rec.manual = !!manual; rec.motivo = "";
+    lista.push({ tabela: "central_trocas", chave: rec.chave, conteudo: rec, apagado: false, alterado_ms: agora + 20, descricao: "" });
+    await api("/rest/v1/rpc/enviar_dados", { metodo: "POST", corpo: { p_lista: lista, p_autor: "CENTRAL" } });
+    for (const f of frescas) { const ver = await api("/rest/v1/dados?select=conteudo&tabela=eq.escala&chave=eq." + encodeURIComponent(f.chave)); if (!ver || !ver[0] || nrm(ver[0].conteudo.escalado) !== rec.novo) throw new Error("a escala não aceitou a troca (alguém alterou ao mesmo tempo)"); }
+    const texto = v14FraseTroca(rec, frescas);
+    try { await api("/rest/v1/central_envios", { metodo: "POST", cab: { Prefer: "return=minimal" }, corpo: { setor_id: rec.setor_id, texto, origem: "TROCA|" + String(rec.chave).slice(0, 80), estado: "PENDENTE", tentativas: 0, criado_ms: agora, atualizado_ms: agora } }); } catch (e) { registrarErroJs("troca aviso: " + (e && e.message)); }
+    if (manual) { V14.aprend.promovidos[rec.padrao] = (V14.aprend.promovidos[rec.padrao] || 0) + 1; v14Promocao(rec.padrao); }
+    V14.aprend.padroes[rec.padrao] = (V14.aprend.padroes[rec.padrao] || 0) + 1;
+    diario("TROCA", rec.novo + " assume no lugar de " + rec.ausente + " em " + nomeSetor(rec.setor_id) + " (" + rec.datas.map(diaTxt).join(", ") + "), informado por " + (rec.remetente || "?") + ". Escala atualizada e aviso na fila do grupo.");
+    registrarLog("auto", "Troca", "CONCLUIDO", rec.novo + " no lugar de " + rec.ausente + " no " + nomeSetor(rec.setor_id));
+    falar("Troca registrada: " + rec.novo + " assume o " + nomeSetor(rec.setor_id) + " no lugar de " + rec.ausente + ".");
+    Plant.cargaMs = 0; carregarPlant(true).then(() => { if (vista === "plant") desenharPlant(); });
+  } catch (e) { rec.estado = "REVISAR"; rec.motivo = "Não consegui gravar (" + String(e.message).slice(0, 80) + "); use Aplicar na aba Trocas"; registrarErroJs("troca: " + e.message); }
+  finally { delete V14.ocupado[rec.chave]; }
+  v14Aprender();
+}
+function v14Promocao(padrao) {
+  if ((V14.aprend.promovidos[padrao] || 0) === 3 && !(V14.aprend.descartados[padrao] || 0)) v14Atualizacao("Aprendi: trocas do tipo " + padrao + " informadas por terceiros passaram a ser aplicadas sozinhas (3 aprovações suas sem nenhuma recusa).");
+}
+async function v14Desfazer(rec) {
+  const agora = Date.now();
+  try {
+    const lista = []; for (let i = 0; i < rec.rows.length; i++) { const r = rec.rows[i]; const cur = await api("/rest/v1/dados?select=alterado_ms&tabela=eq.escala&chave=eq." + encodeURIComponent(r.chave)); lista.push({ tabela: "escala", chave: r.chave, conteudo: r.antes, apagado: false, alterado_ms: Math.max(agora, cur && cur[0] ? Number(cur[0].alterado_ms) + 1 : 0) + i, descricao: i === 0 ? "TROCA DESFEITA PELA CENTRAL: " + rec.novo + " -> " + rec.ausente : "" }); }
+    rec.estado = "DESFEITA"; rec.desfeitaEm = agora; lista.push({ tabela: "central_trocas", chave: rec.chave, conteudo: rec, apagado: false, alterado_ms: agora + 20, descricao: "" });
+    await api("/rest/v1/rpc/enviar_dados", { metodo: "POST", corpo: { p_lista: lista, p_autor: "CENTRAL" } });
+    V14.aprend.descartados[rec.padrao] = (V14.aprend.descartados[rec.padrao] || 0) + 1;
+    diario("TROCA", "Troca desfeita: " + rec.ausente + " volta ao plantão em " + nomeSetor(rec.setor_id) + "."); v14Aprender();
+    Plant.cargaMs = 0; carregarPlant(true).then(() => { if (vista === "plant" || vista === "trocas") desenharPlant(); });
+  } catch (e) { diario("ERRO", "Não consegui desfazer a troca: " + e.message, "erro"); }
+}
+async function v14Descartar(rec) {
+  rec.estado = "DESCARTADA"; V14.aprend.descartados[rec.padrao || "?"] = (V14.aprend.descartados[rec.padrao || "?"] || 0) + 1;
+  await v14SalvarTroca(rec); diario("TROCA", "Descartei a troca sugerida em " + nomeSetor(rec.setor_id) + " (" + (rec.ausente || "?") + " e " + (rec.novo || "?") + ")."); v14Aprender();
+}
+async function v14SalvarTroca(rec) { try { await api("/rest/v1/rpc/enviar_dados", { metodo: "POST", corpo: { p_lista: [{ tabela: "central_trocas", chave: rec.chave, conteudo: rec, apagado: false, alterado_ms: Date.now(), descricao: "" }], p_autor: "CENTRAL" } }); } catch (_) {} }
+async function v14CarregarTrocas() {
+  if (demo) return;
+  try {
+    const r = await api("/rest/v1/dados?select=chave,conteudo,alterado_ms&tabela=eq.central_trocas&apagado=eq.false&alterado_ms=gt." + (Date.now() - 20 * 86400000) + "&order=alterado_ms.desc&limit=200");
+    V14.trocas = (r || []).map(x => x.conteudo).filter(Boolean); V14.trocas.forEach(t => V14.proc.add(t.chave));
+  } catch (_) {}
+}
+async function v14TrocasCiclo() {
+  if (demo || !sessao) return;
+  const agora = Date.now(); await v14Colab(); if (!V14.colab.length) return;
+  if (!V14.cursor) V14.cursor = agora - 3 * 3600000;
+  let ms = [];
+  try { ms = await api("/rest/v1/dados?select=chave,conteudo,alterado_ms&tabela=eq.msg&alterado_ms=gt." + V14.cursor + "&conteudo-%3E%3Etipo=not.in.(ENVIADO,ENTREGA)&order=alterado_ms.asc&limit=400") || []; } catch (_) { return; }
+  let max = V14.cursor;
+  for (const m of ms) {
+    max = Math.max(max, Number(m.alterado_ms) || 0);
+    if (V14.proc.has(m.chave)) continue; V14.proc.add(m.chave);
+    let a = null; try { a = v14AnalisarTroca(m); } catch (e) { registrarErroJs("troca parse: " + e.message); }
+    if (!a) continue;
+    const rec = await v14Decidir(a, m);
+    if (rec.estado === "DUVIDA") { V14.aprend.duvidas.unshift({ em: rec.em, setor: rec.setor_id, quem: rec.remetente || "?", texto: rec.texto }); V14.aprend.duvidas.length = Math.min(V14.aprend.duvidas.length, 40); diario("APRENDIZADO", "Frase de troca que ainda não entendo (" + nomeSetor(rec.setor_id) + "): “" + rec.texto.slice(0, 120) + "”", "aviso"); v14Aprender(); continue; }
+    V14.trocas.unshift(rec);
+    if (rec.estado === "APLICAR") await v14Aplicar(rec, false);
+    else { await v14SalvarTroca(rec); diario("TROCA", "Troca em dúvida em " + nomeSetor(rec.setor_id) + ": " + rec.motivo + ". Está na aba Trocas.", "aviso"); falar("Tem uma troca de plantão em dúvida no " + nomeSetor(rec.setor_id) + ". Está na aba Trocas."); }
+  }
+  V14.cursor = max; v14Guardar("cursor", V14.cursor); v14Guardar("proc", Array.from(V14.proc).slice(-600));
+  if (V14.trocas.length > 150) V14.trocas.length = 150;
+}
+
+// ---------- aprendizado e atualizacoes (so avisa nas abas) ----------
+function v14Atualizacao(texto) { V14.atualiz.unshift({ em: Date.now(), texto }); if (V14.atualiz.length > 100) V14.atualiz.length = 100; v14Guardar("atualiz", V14.atualiz); diario("APRENDIZADO", texto); }
+function v14Aprender() {
+  v14Guardar("aprend", { padroes: V14.aprend.padroes, duvidas: V14.aprend.duvidas, desconhecidos: V14.aprend.desconhecidos, promovidos: V14.aprend.promovidos, descartados: V14.aprend.descartados });
+  v14Guardar("apelidos", V14.aprend.apelidos);
+  if (demo || !sessao) return; clearTimeout(V14.salvarAprend);
+  V14.salvarAprend = setTimeout(() => { api("/rest/v1/rpc/enviar_dados", { metodo: "POST", corpo: { p_lista: [{ tabela: "central_conhecimento", chave: "aprendizado", conteudo: { padroes: V14.aprend.padroes, duvidas: V14.aprend.duvidas, desconhecidos: V14.aprend.desconhecidos, promovidos: V14.aprend.promovidos, descartados: V14.aprend.descartados, apelidos: V14.aprend.apelidos, atualizacoes: V14.atualiz.slice(0, 30) }, apagado: false, alterado_ms: Date.now(), descricao: "" }], p_autor: "CENTRAL" } }).catch(() => {}); }, 20000);
+}
+// apelidos: se um nome citado em frase de troca e prefixo unico de um colaborador (3+ letras), aprende sozinho
+function v14AprenderApelidos() {
+  Object.keys(V14.aprend.desconhecidos).forEach(n => {
+    if (n.length < 3 || V14.aprend.apelidos[n]) return;
+    const c = V14.colab.filter(x => x.nome.indexOf(n) === 0 || n.indexOf(x.nome) === 0 && x.nome.length >= 4);
+    if (c.length === 1 && V14.aprend.desconhecidos[n] >= 2) { V14.aprend.apelidos[n] = c[0].nome; v14Atualizacao("Aprendi que “" + n + "” é " + c[0].nome + " (citado duas vezes em frases de troca). Passo a reconhecer."); delete V14.aprend.desconhecidos[n]; v14Aprender(); }
+  });
+}
+
+// =====================================================================
+// CENTRAL 1.4 - TELAS (ao vivo)
+// =====================================================================
+const V14_VISTAS = { erros: ["vistaErros", "navErros"], trocas: ["vistaTrocas", "navTrocas"], canais: ["vistaCanais", "navCanais"], aprend: ["vistaAprend", "navAprend"], atualiz: ["vistaAtualiz", "navAtualiz"], diario: ["vistaDiario", "navDiario"] };
+const V14_ANTIGAS = { plant: ["vistaPlant", "navPlant"], painel: ["vistaPainel", "navPainel"], relatorios: ["vistaRel", "navRel"], voz: ["vistaVoz", "navVoz"] };
+const _mv14 = mudarVista;
+mudarVista = function (v) {
+  if (V14_VISTAS[v]) {
+    vista = v;
+    Object.values(V14_ANTIGAS).concat(Object.values(V14_VISTAS)).forEach(([s, n]) => { const a = $(s), b = $(n); if (a) a.style.display = "none"; if (b) b.classList.remove("ativo"); });
+    $(V14_VISTAS[v][0]).style.display = "block"; $(V14_VISTAS[v][1]).classList.add("ativo");
+    v14Desenhar(v); return;
+  }
+  Object.values(V14_VISTAS).forEach(([s, n]) => { const a = $(s), b = $(n); if (a) a.style.display = "none"; if (b) b.classList.remove("ativo"); });
+  _mv14(v);
+};
+function v14Desenhar(v) {
+  v = v || vista;
+  if (v === "erros") v14DesErros(); else if (v === "trocas") v14DesTrocas(); else if (v === "canais") v14DesCanais(); else if (v === "aprend") v14DesAprend(); else if (v === "atualiz") v14DesAtualiz(); else if (v === "diario") v14DesDiario();
+}
+function v14Sel(id) { const r = $(id); if (r) r.textContent = ""; return r; }
+function v14Chip(pai, txt, cls) { const c = v14El(pai, "span", "v14chip " + (cls || ""), txt); return c; }
+function v14Linha(pai, e) {
+  const d = v14El(pai, "div", "v14ev " + (e.nivel || "") + (e.novo ? " novo" : ""));
+  v14El(d, "span", "t", hhmm(e.em)); v14El(d, "span", "k " + String(e.tipo).toLowerCase(), e.tipo); v14El(d, "span", "x", e.texto);
+  return d;
+}
+function v14Feed() {
+  const f = $("v14Feed"); if (f) { f.textContent = ""; V14.diario.slice(0, 16).forEach(e => v14Linha(f, e)); }
+  if (vista === "diario") v14DesDiario();
+  setTimeout(() => V14.diario.slice(0, 16).forEach(e => { e.novo = false; }), 1500);
+}
+
+// ---------- faixa ao vivo (relogio com segundos, pulso, o que o cerebro esta fazendo) ----------
+function v14Tick() {
+  const b = $("vivoBarra"); if (!b) return;
+  const agora = Date.now(), t = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(agora));
+  const ab = Object.keys(V14.erros).length, ult = V14.diario[0];
+  const prox = Vigia.ultimoCiclo ? Math.max(0, 120000 - (agora - Vigia.ultimoCiclo)) : 0;
+  const mon = Plant.monOk && Plant.monMs && agora - Plant.monMs < 20 * 60000;
+  const set = (id, txt, cls) => { const e = $(id); if (e) { if (e.textContent !== txt) e.textContent = txt; if (cls !== undefined) e.className = cls; } };
+  set("vbRel", t); set("vbEstado", ab ? ab + (ab === 1 ? " PONTO EM ACOMPANHAMENTO" : " PONTOS EM ACOMPANHAMENTO") : "TUDO EM ORDEM", "vb-est " + (ab ? "alerta" : "ok"));
+  set("vbMon", mon ? "Celular monitor: sinal há " + fmtT(agora - Plant.monMs) : (Plant.monOk ? "Celular monitor: sem sinal" : "Celular monitor: lendo..."), "vb-i " + (mon ? "ok" : "alerta"));
+  set("vbCanais", v14CanalFresco() ? "Grupos prontos: " + (V14.canais.prontos || []).length + "/" + plSetores().length : "Grupos prontos: aguardando monitor", "vb-i");
+  set("vbCiclo", "Próxima varredura em " + Math.ceil(prox / 1000) + "s", "vb-i");
+  set("vbUlt", ult ? "Agora há pouco: " + ult.texto.slice(0, 90) : "Vigiando 24 horas", "vb-i vb-ult");
+  const c = document.querySelector("#vivoBarra .pulso"); if (c) c.className = "pulso" + (Voz.ultimoBat && agora - Voz.ultimoBat < 120000 ? "" : " off");
+  if (demo && !V14.demoOk) { V14.demoOk = true; v14Demo(); v14Colab(); }
+  const be = $("bdgErros"), bt = $("bdgTrocas"); if (be) { be.textContent = ab; be.className = "bdg" + (ab ? " on" : ""); } const nr = V14.trocas.filter(t => t.estado === "REVISAR").length; if (bt) { bt.textContent = nr; bt.className = "bdg" + (nr ? " on" : ""); }
+  const cd = document.querySelectorAll("[data-cont]"); cd.forEach(x => { const alvo = Number(x.getAttribute("data-cont")); const d = alvo - agora; x.textContent = d > 0 ? fmtT(d) : "agora"; });
+}
+
+// ---------- tela PLANTOES (nova) ----------
+function desenharPlant() {
+  const raiz = $("plRaiz"); if (!raiz) return; raiz.textContent = "";
+  const agora = Date.now();
+  if (!Plant.cargaMs) { raiz.appendChild(el("div", "vazio", Plant.erro || "Carregando plantões...")); return; }
+  const sets = plSetores(), its = plItens();
+  if (Plant.erro) raiz.appendChild(el("div", "erro", Plant.erro + " Mostrando o último que consegui ler."));
+  const linhas = sets.map(st => ({ st, a: plAgora(st.id, agora), p: plProximo(st.id, agora) }));
+  const emp = linhas.filter(x => x.a), conf = emp.filter(x => x.a.confirmado), sem = emp.length - conf.length, pend = plPend(agora);
+  const hoje = numData(agora), deHoje = its.filter(x => x.data === hoje && sets.some(s => s.id === x.setor_id));
+  const abertos = Object.values(Vigia.achados).sort((a, b) => NIV[b.niv] - NIV[a.niv]);
+  const trocasHoje = V14.trocas.filter(t => t.estado === "APLICADA" && t.aplicadaEm && numData(t.aplicadaEm) === hoje).length;
+  const resolvidasHoje = V14.lista.filter(e => e.estado === "RESOLVIDO" && numData(e.resolvidoEm) === hoje).length;
+
+  const hero = v14El(raiz, "div", "v14hero " + (abertos.some(a => a.niv === "critico") ? "grave" : abertos.length ? "atencao" : "ok"));
+  const hl = v14El(hero, "div", "hl");
+  v14El(hl, "div", "hs", abertos.length ? abertos.length + (abertos.length === 1 ? " ponto em acompanhamento" : " pontos em acompanhamento") : "Tudo em ordem");
+  v14El(hl, "div", "hd", abertos.length ? "A Central já está resolvendo. O que ela não resolve sozinha aparece aqui com a causa e o que falta." : "Todos os setores, grupos, celular monitor e sistema vigiados agora.");
+  const nums = v14El(hero, "div", "hn");
+  const num = (n, r, cor) => { const d = v14El(nums, "div", "n1"); const b = v14El(d, "b", "", String(n)); if (cor) b.style.color = cor; v14El(d, "span", "", r); };
+  num(emp.length, "setores em plantão"); num(conf.length, "confirmados", "var(--verde)"); num(sem, "sem confirmação", sem ? "var(--vermelho)" : null);
+  num(deHoje.filter(x => x.confirmado).length + "/" + deHoje.length, "plantões de hoje"); num(resolvidasHoje, "erros resolvidos hoje", "var(--verde)"); num(trocasHoje, "trocas registradas hoje");
+  num(V14.fila.hoje, "mensagens na fila hoje");
+
+  const cols = v14El(raiz, "div", "v14cols"), esq = v14El(cols, "div", "v14esq"), dir = v14El(cols, "div", "v14dir");
+  if (abertos.length) {
+    const cv = v14El(esq, "div", "v14card"); v14El(cv, "h3", "", "EM ACOMPANHAMENTO AGORA");
+    abertos.slice(0, 8).forEach(x => {
+      const r = V14.erros[x.chave], d = v14El(cv, "div", "v14ac " + x.niv); const top = v14El(d, "div", "top");
+      v14Chip(top, x.niv === "critico" ? "GRAVE" : "ATENÇÃO", x.niv); v14El(top, "span", "tx", x.painel); v14El(top, "span", "h", "há " + fmtT(agora - x.primeira));
+      if (r && r.passos.length) { const ps = v14El(d, "div", "passos"); r.passos.slice(-3).forEach(p => v14El(ps, "div", "passo", "Central: " + p.texto)); }
+    });
+  }
+  const g = v14El(esq, "div", "v14grid");
+  linhas.forEach(({ st, a, p }) => {
+    const estado = a ? (a.confirmado ? "v" : "r") : "n", c = v14El(g, "div", "v14setor " + estado);
+    const topo = v14El(c, "div", "tp"); v14El(topo, "h4", "", String(st.nome).toUpperCase());
+    const cn = v14CanalFresco() ? (v14CanalPronto(st.id) ? "pronto" : "sem") : "";
+    if (cn) v14Chip(topo, cn === "pronto" ? "GRUPO PRONTO" : "SEM CANAL", cn === "pronto" ? "ok" : "alerta");
+    if (a) {
+      v14El(c, "div", "hor", a.horario); v14El(c, "div", "nome", a.nome || "SEM ESCALADO");
+      const sit = v14El(c, "div", "sit", a.confirmado ? "CONFIRMADO" + (a.conf && a.conf.registrada_em ? " às " + hhmm(a.conf.registrada_em) : "") : "SEM CONFIRMAÇÃO há " + fmtT(agora - a.ini));
+      if (a.subst) v14El(c, "small", "", "Substituição: escalado era " + (a.escalado || "ninguém"));
+      if (!a.confirmado) { const s = v14Sugestao(a); if (s.length) v14El(c, "small", "sug", "Pode cobrir (de folga): " + s.join(", ")); }
+      { const sf = v14El(c, "small", "", "Termina em "); const bf = v14El(sf, "b", ""); bf.setAttribute("data-cont", String(a.fim)); }
+    } else { v14El(c, "div", "nome sem", "Sem plantão agora"); }
+    if (p) { const s = v14El(c, "small", "", "Próximo: " + (p.nome || "sem escalado") + " • " + diaRel(p.data) + " " + p.horario + " • em "); const b = v14El(s, "b", ""); b.setAttribute("data-cont", String(p.ini)); }
+    const m = ultimaMsgSetor(st.id); if (m) v14El(c, "small", "", "Última mensagem: " + m.nome + " há " + fmtT(agora - m.em));
+  });
+  const cp = v14El(esq, "div", "v14card"); v14El(cp, "h3", "", "ENCERRADOS SEM CONFIRMAÇÃO REGISTRADA (7 DIAS)");
+  if (!pend.length) v14El(cp, "div", "ajuda", "Nenhum. Falta de registro não prova ausência: confira antes de concluir."); else { cp.appendChild(tabelaPl(["Dia", "Setor", "Horário", "Escalado"], pend.slice(0, 12).map(x => [diaTxt(x.data), nomeSetor(x.setor_id), x.horario, x.nome]))); }
+  const amanha = maisDias(hoje, 1), ce = v14El(esq, "div", "v14card"); v14El(ce, "h3", "", "ESCALA DE HOJE E DE AMANHÃ");
+  const lin = its.filter(x => (x.data === hoje || x.data === amanha) && sets.some(s => s.id === x.setor_id)).sort((a, b) => a.data - b.data || ordemSetor(a.setor_id) - ordemSetor(b.setor_id) || a.ini - b.ini)
+    .map(x => [diaRel(x.data), nomeSetor(x.setor_id), x.horario, x.nome || "SEM ESCALADO", x.confirmado ? (x.subst ? "CONFIRMADO (substituição)" : "CONFIRMADO") : (x.fim <= agora ? "SEM CONFIRMAÇÃO" : x.ini > agora ? "aguardando início" : "em andamento")]);
+  if (lin.length) ce.appendChild(tabelaPl(["Dia", "Setor", "Horário", "Quem", "Situação"], lin)); else v14El(ce, "div", "ajuda", "Sem plantões na escala para hoje e amanhã.");
+  const cs = v14El(esq, "div", "v14card"); v14El(cs, "h3", "", "SISTEMA");
+  const sl = (rot, val, cor) => { const d = v14El(cs, "div", "sl"); v14El(d, "b", "", rot + ": "); const s = v14El(d, "span", "", val); if (cor) s.style.color = cor; };
+  const monOkRec = Plant.monOk && Plant.monMs && agora - Plant.monMs < 20 * 60000;
+  sl("Celular do monitor", !Plant.monOk ? "não consegui ler" : (Plant.monMs ? "sinal há " + fmtT(agora - Plant.monMs) : "sem sinal"), monOkRec ? "var(--verde)" : "var(--vermelho)");
+  sl("Aplicativo publicado", Plant.versao ? Plant.versao.nome : "não consegui ler");
+  sl("Fila de envios (12 h)", V14.fila.env + " enviada(s), " + V14.fila.pend + " na fila, " + V14.fila.falhou + " que não saíram", V14.fila.falhou ? "var(--amarelo)" : null);
+  { const cf = Plant.ent.filter(x => /CONFIRMADA NO GRUPO/i.test(x.conteudo.resultado || "")).length, nao = Plant.ent.filter(x => /N[ÃA]O CONFIRMADA/i.test(x.conteudo.resultado || "")).length; sl("Entrega comprovada no grupo (6 h)", Plant.ent.length ? cf + " confirmada(s), " + nao + " sem confirmação" : "aguardando o app", nao ? "var(--amarelo)" : null); }
+  sl("Central do PC", VERSAO_CENTRAL + " • batimento " + (Voz.ultimoBat ? "há " + fmtT(agora - Voz.ultimoBat) : "aguardando"));
+  const ch = v14El(esq, "div", "v14card"); v14El(ch, "h3", "", "ATIVIDADE RECENTE NO APP");
+  if (!Plant.hist.length) v14El(ch, "div", "ajuda", "Sem registros."); else ch.appendChild(tabelaPl(["Quando", "Quem", "O quê"], Plant.hist.map(x => [hhmm(x.quando_ms) + " " + diaTxt(numData(x.quando_ms)), x.autor, x.descricao])));
+
+  const fc = v14El(dir, "div", "v14card sticky"); const th = v14El(fc, "h3", "", "AO VIVO"); v14El(th, "span", "pulso"); const feed = v14El(fc, "div", "feed"); feed.id = "v14Feed";
+  V14.diario.slice(0, 16).forEach(e => v14Linha(feed, e));
+}
+
+// ---------- abas novas ----------
+function v14DesErros() {
+  const r = v14Sel("erRaiz"); if (!r) return; const agora = Date.now();
+  const abertos = V14.lista.filter(e => e.estado === "ABERTO"), res = V14.lista.filter(e => e.estado === "RESOLVIDO");
+  const k = v14El(r, "div", "v14kpis"); const kp = (n, t, c) => { const d = v14El(k, "div", "v14k"); const b = v14El(d, "b", "", String(n)); if (c) b.style.color = c; v14El(d, "span", "", t); };
+  kp(abertos.length, "abertos agora", abertos.length ? "var(--vermelho)" : "var(--verde)"); kp(res.filter(e => numData(e.resolvidoEm) === numData(agora)).length, "resolvidos hoje", "var(--verde)"); kp(res.length, "resolvidos no histórico");
+  const medio = res.length ? res.reduce((s, e) => s + (e.resolvidoEm - e.desde), 0) / res.length : 0; kp(res.length ? fmtT(medio) : "-", "tempo médio até resolver");
+  const c1 = v14El(r, "div", "v14card"); v14El(c1, "h3", "", "ABERTOS (A CENTRAL ESTÁ TRATANDO)");
+  if (!abertos.length) v14El(c1, "div", "ajuda", "Nenhum erro aberto.");
+  abertos.forEach(e => { const d = v14El(c1, "div", "v14ac " + e.niv); const top = v14El(d, "div", "top"); v14Chip(top, e.niv === "critico" ? "GRAVE" : "ATENÇÃO", e.niv); v14El(top, "span", "tx", e.texto); v14El(top, "span", "h", "há " + fmtT(agora - e.desde)); const ps = v14El(d, "div", "passos"); e.passos.forEach(p => v14El(ps, "div", "passo", hhmm(p.em) + "  " + p.texto)); if (!e.passos.length) v14El(ps, "div", "passo", "Analisando causa..."); });
+  const c2 = v14El(r, "div", "v14card"); v14El(c2, "h3", "", "RESOLVIDOS");
+  if (!res.length) v14El(c2, "div", "ajuda", "Ainda não há erros resolvidos neste computador.");
+  else c2.appendChild(tabelaPl(["Quando", "Problema", "Duração", "Como foi resolvido"], res.slice(0, 60).map(e => [v14HojeTxt(e.resolvidoEm), e.texto, fmtT(e.resolvidoEm - e.desde), e.como])));
+}
+function v14DesTrocas() {
+  const r = v14Sel("trRaiz"); if (!r) return; const agora = Date.now();
+  const rev = V14.trocas.filter(t => t.estado === "REVISAR"), apl = V14.trocas.filter(t => t.estado === "APLICADA");
+  const k = v14El(r, "div", "v14kpis"); const kp = (n, t, c) => { const d = v14El(k, "div", "v14k"); const b = v14El(d, "b", "", String(n)); if (c) b.style.color = c; v14El(d, "span", "", t); };
+  kp(apl.length, "trocas registradas", "var(--verde)"); kp(rev.length, "aguardando sua decisão", rev.length ? "var(--amarelo)" : null); kp(V14.aprend.duvidas.length, "frases que não entendi");
+  const c0 = v14El(r, "div", "v14card"); v14El(c0, "h3", "", "COMO A CENTRAL TRATA AS TROCAS");
+  v14El(c0, "div", "ajuda", "Quando alguém escreve no grupo que não vai e outra pessoa vai, a Central confere o setor, o dia, se o plantão ainda não foi confirmado e se o substituto está de folga. Estando tudo certo, grava na escala (com histórico), avisa no grupo e pode ser desfeito aqui. Se houver dúvida, fica abaixo para você decidir.");
+  const c1 = v14El(r, "div", "v14card"); v14El(c1, "h3", "", "AGUARDANDO DECISÃO");
+  if (!rev.length) v14El(c1, "div", "ajuda", "Nada em dúvida.");
+  rev.forEach(t => { const d = v14El(c1, "div", "v14ac atencao"); const top = v14El(d, "div", "top"); v14Chip(top, "EM DÚVIDA", "atencao"); v14El(top, "span", "tx", (t.ausente || "?") + " → " + (t.novo || "?") + " • " + nomeSetor(t.setor_id) + " • " + (t.datas || []).map(diaTxt).join(", ")); v14El(top, "span", "h", hhmm(t.em)); v14El(d, "div", "passo", "Motivo: " + t.motivo); v14El(d, "div", "passo", "“" + (t.texto || "").slice(0, 200) + "” (" + (t.remetente || "remetente desconhecido") + ")");
+    const bt = v14El(d, "div", "acoes"); if (t.ausente && t.novo && t.rows && t.rows.length) { const b = v14El(bt, "button", "", "APLICAR TROCA"); b.onclick = () => { b.disabled = true; v14Aplicar(t, true).then(() => v14DesTrocas()); }; } const b2 = v14El(bt, "button", "sec", "DESCARTAR"); b2.onclick = () => { v14Descartar(t).then(() => v14DesTrocas()); }; });
+  const c2 = v14El(r, "div", "v14card"); v14El(c2, "h3", "", "HISTÓRICO");
+  const hist = V14.trocas.filter(t => t.estado !== "REVISAR");
+  if (!hist.length) v14El(c2, "div", "ajuda", "Nenhuma troca registrada ainda.");
+  hist.slice(0, 40).forEach(t => { const d = v14El(c2, "div", "v14tr"); v14Chip(d, t.estado, t.estado === "APLICADA" ? "ok" : t.estado === "DESFEITA" ? "alerta" : ""); v14El(d, "span", "tx", (t.ausente || "?") + " → " + (t.novo || "?") + " • " + nomeSetor(t.setor_id) + " • " + (t.datas || []).map(diaTxt).join(", ") + " • informado por " + (t.remetente || "?") + " • " + v14HojeTxt(t.aplicadaEm || t.em));
+    if (t.estado === "APLICADA") { const b = v14El(d, "button", "sec peq", "DESFAZER"); b.onclick = () => { b.disabled = true; v14Desfazer(t).then(() => v14DesTrocas()); }; } });
+}
+function v14DesCanais() {
+  const r = v14Sel("caRaiz"); if (!r) return; const agora = Date.now(), sets = plSetores();
+  const c = v14El(r, "div", "v14card"); v14El(c, "h3", "", "CANAL DE ESCRITA DE CADA GRUPO");
+  v14El(c, "div", "ajuda", v14CanalFresco() ? "O celular monitor informou há " + fmtT(agora - V14.canais.em) + " quais grupos têm o botão Responder pronto. Sem ele a Central não escreve no grupo." : "Aguardando o celular monitor informar (precisa do app 2.0.53 ou mais novo).");
+  c.appendChild(tabelaPl(["Setor", "Canal", "Última mensagem de pessoa no grupo", "Plantão agora"], sets.map(s => { const u = V14.canais.ult[s.id], a = plAgora(s.id, agora); return [String(s.nome).toUpperCase(), v14CanalFresco() ? (v14CanalPronto(s.id) ? "PRONTO" : "SEM CANAL") : "?", u ? "há " + fmtT(agora - u.em) + " (" + (u.nome || "?") + ")" : "nada nas últimas 36 h", a ? (a.nome || "sem escalado") + " " + a.horario : "-"]; })));
+  const f = v14El(r, "div", "v14card"); v14El(f, "h3", "", "FILA DE ENVIOS");
+  v14El(f, "div", "ajuda", V14.fila.env + " enviada(s), " + V14.fila.pend + " na fila e " + V14.fila.falhou + " que não saíram, nas últimas 12 h. A Central destrava envios presos, recoloca na fila o que falhou quando o canal volta e descarta o que ficou mais de 3 horas parado.");
+}
+function v14DesAprend() {
+  const r = v14Sel("apRaiz"); if (!r) return; const A = V14.aprend;
+  const c1 = v14El(r, "div", "v14card"); v14El(c1, "h3", "", "O QUE A CENTRAL JÁ APRENDEU");
+  const pn = { P1: "“no meu lugar”", P2: "“no lugar do/da fulano”", P3: "“não vou / não vai”", P4: "“troca de plantão com”" };
+  const l1 = Object.keys(A.padroes).map(k => [pn[k] || k, A.padroes[k] + " vez(es) aplicado", (A.promovidos[k] || 0) + " aprovações suas", (A.descartados[k] || 0) + " recusas"]);
+  c1.appendChild(l1.length ? tabelaPl(["Jeito de falar", "Usado", "Aprovações", "Recusas"], l1) : el("div", "ajuda", "Ainda sem trocas aplicadas. A Central aprende com cada mensagem que chega."));
+  const ap = Object.keys(A.apelidos); const c2 = v14El(r, "div", "v14card"); v14El(c2, "h3", "", "APELIDOS APRENDIDOS");
+  c2.appendChild(ap.length ? tabelaPl(["Apelido", "É"], ap.map(k => [k, A.apelidos[k]])) : el("div", "ajuda", "Nenhum ainda."));
+  const de = Object.keys(A.desconhecidos); const c3 = v14El(r, "div", "v14card"); v14El(c3, "h3", "", "NOMES CITADOS EM TROCAS QUE NÃO CONHEÇO");
+  c3.appendChild(de.length ? tabelaPl(["Nome", "Vezes"], de.map(k => [k, A.desconhecidos[k]])) : el("div", "ajuda", "Nenhum."));
+  const c4 = v14El(r, "div", "v14card"); v14El(c4, "h3", "", "FRASES QUE AINDA NÃO ENTENDI (A TAREFA DIÁRIA ESTUDA ESTA LISTA)");
+  c4.appendChild(A.duvidas.length ? tabelaPl(["Quando", "Setor", "Quem", "Frase"], A.duvidas.slice(0, 20).map(d => [v14HojeTxt(d.em), nomeSetor(d.setor), d.quem, d.texto.slice(0, 140)])) : el("div", "ajuda", "Nenhuma."));
+}
+function v14DesAtualiz() {
+  const r = v14Sel("atRaiz"); if (!r) return;
+  const c1 = v14El(r, "div", "v14card"); v14El(c1, "h3", "", "O QUE A CENTRAL ATUALIZOU SOZINHA");
+  if (!V14.atualiz.length) v14El(c1, "div", "ajuda", "Nada ainda. Quando ela aprender algo e melhorar o próprio funcionamento, o registro aparece aqui.");
+  V14.atualiz.forEach(a => { const d = v14El(c1, "div", "v14tr"); v14El(d, "span", "t", v14HojeTxt(a.em)); v14El(d, "span", "tx", a.texto); });
+  const c2 = v14El(r, "div", "v14card"); v14El(c2, "h3", "", "VERSÕES DA CENTRAL (" + VERSAO_CENTRAL + ")");
+  V14_VERSOES.forEach(v => { const d = v14El(c2, "div", "v14ver"); v14El(d, "b", "", "Versão " + v.v + " • " + v.d); v.t.forEach(x => v14El(d, "div", "passo", x)); });
+}
+function v14DesDiario() {
+  const r = v14Sel("diRaiz"); if (!r) return;
+  const ch = v14El(r, "div", "chips"); V14_TIPOS.forEach(t => { const b = v14El(ch, "button", "chip" + (V14.filtro === t ? " on" : ""), t); b.onclick = () => { V14.filtro = t; v14DesDiario(); }; });
+  const c = v14El(r, "div", "v14card"); const l = V14.diario.filter(e => V14.filtro === "TODOS" || e.tipo === V14.filtro);
+  if (!l.length) v14El(c, "div", "ajuda", "Sem registros nesse filtro.");
+  l.slice(0, 200).forEach(e => v14Linha(c, e));
+}
+
+// ---------- ciclos ----------
+vigiaCiclo = (function (orig) {
+  return async function () {
+    await orig();
+    try { v14SincErros(); v14CobrirPassos(); v14SincErros(); await v14CurarFila(); } catch (e) { registrarErroJs("v14: " + (e && e.message)); }
+    if (vista === "plant") desenharPlant(); else if (V14_VISTAS[vista]) v14Desenhar(vista);
+  };
+})(vigiaCiclo);
+async function v14Ciclo() {
+  if (!sessao && !demo) return; V14.cicloEm = Date.now();
+  await v14Colab(); await v14Canais(); v14TesteDiario();
+  try { await v14TrocasCiclo(); v14AprenderApelidos(); } catch (e) { registrarErroJs("trocas: " + (e && e.message)); }
+  if (vista === "plant") desenharPlant(); else if (V14_VISTAS[vista]) v14Desenhar(vista);
+}
+setInterval(() => { v14Ciclo().catch(e => registrarErroJs("v14: " + (e && e.message))); }, 90000);
+setTimeout(async () => { try { await v14CarregarTrocas(); await v14Ciclo(); } catch (e) { registrarErroJs("v14: " + (e && e.message)); } }, 12000);
+setInterval(v14Tick, 1000);
+setInterval(() => { if (vista === "plant" && Date.now() - (V14.ultDesenho || 0) > 15000) { V14.ultDesenho = Date.now(); desenharPlant(); } }, 5000);
+setInterval(() => { try { v14SincErros(); } catch (_) {} }, 20000);
+diario("SISTEMA", "Central " + VERSAO_CENTRAL + " iniciada: vigiando setores, grupos, fila de envios e trocas.");
+
+// ---------- demonstracao (para ver o visual sem dados reais) ----------
+function v14Demo() {
+  const a = Date.now();
+  V14.canais = { prontos: ["hotmart", "sao_bento", "remo_betim", "remo_sete_lagoas", "cidade_jardim", "afonso_pena", "bareto", "bernardo_monteiro"], em: a - 240000, ult: { hotmart: { em: a - 600000, nome: "ALEXIS" } }, ok: true };
+  V14.fila = { pend: 1, env: 9, falhou: 0, hoje: 11, esperando: 0 };
+  V14.lista = [{ chave: "x1", niv: "critico", texto: "Sem canal de escrita no grupo REMO BETIM (23 tentativas)", desde: a - 5400000, estado: "RESOLVIDO", passos: [], resolvidoEm: a - 1200000, como: "Canal do grupo voltou: chegou mensagem e o Responder foi reaberto." }, { chave: "x2", niv: "atencao", texto: "Entrega não confirmada: aviso das 07H em SÃO BENTO", desde: a - 900000, estado: "RESOLVIDO", passos: [], resolvidoEm: a - 600000, como: "Entrega confirmada no grupo (ou reenviada pelo app)." }];
+  V14.trocas = [{ chave: "d1", estado: "APLICADA", padrao: "P1", remetente: "RODRIGO", ausente: "RODRIGO", novo: "OTELINO", setor_id: "bernardo_monteiro", datas: [numData(a)], aplicadaEm: a - 3600000, em: a - 3700000, rows: [], texto: "" }, { chave: "d2", estado: "REVISAR", padrao: "P4", remetente: "ARTHUR", ausente: "ARTHUR", novo: "ALEXIS", setor_id: "bareto", datas: [numData(a)], motivo: "ALEXIS já está escalado em HOTMART 14H-22H", em: a - 600000, rows: [], texto: "Informando troca de plantão com Sr @ALEXIS dia 07 sábado" }];
+  ["Troca registrada: OTELINO assume o BERNARDO MONTEIRO no lugar de RODRIGO.", "Fila destravada: envio para CIDADE JARDIM estava preso há 14 min e voltou para a fila.", "Teste diário de canais: 8 de 9 grupos prontos."].forEach((t, i) => V14.diario.unshift({ em: a - i * 700000, tipo: ["TROCA", "CURA", "CANAL"][i], texto: t, nivel: "info", novo: false }));
+}
+["erros", "trocas", "canais", "aprend", "atualiz", "diario"].forEach(v => { const b = $(V14_VISTAS[v][1]); if (b) b.onclick = () => mudarVista(v); });
+
+// ---------- atualizacao automatica da propria Central (quando eu publico uma versao nova) ----------
+async function v14AutoAtualizar() {
+  try {
+    if (demo || location.protocol === "file:") return;
+    const ativo = document.activeElement; if (ativo && /INPUT|TEXTAREA|SELECT/.test(ativo.tagName) && ativo.value) return;
+    if ($("modal") && $("modal").style && $("modal").style.display === "flex") return;
+    const r = await fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
+    const t = await r.text(), m = /const VERSAO_CENTRAL = "([^"]+)"/.exec(t);
+    if (m && m[1] !== VERSAO_CENTRAL) { diario("SISTEMA", "Nova versão da Central publicada (" + m[1] + "). Atualizando esta tela agora.", "aviso"); v14Atualizacao("Atualizei esta Central de " + VERSAO_CENTRAL + " para " + m[1] + " sozinha."); setTimeout(() => location.reload(), 2500); }
+  } catch (_) {}
+}
+setInterval(v14AutoAtualizar, 10 * 60000);
 
 $("entrar").onclick = entrar;
 $("senha").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
