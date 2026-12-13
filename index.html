@@ -1431,14 +1431,14 @@ async function varreduraAuto() {
   if (demo || !sessao) return;
   backupDiario();
   try {
-    const v = await varredura(true), agora = Date.now();
+    const v = await varredura(true), agora = Date.now(); Voz.itensVarr = v.itens;
     const assinatura = v.itens.map(i => i.n + i.t.replace(/\d+/g, "#")).sort().join("|");
     const mudou = assinatura !== Voz.assVarr; Voz.assVarr = assinatura;
     const horaCheia = agora - Voz.ultimaVarrFalada > 3600000;
     if (mudou || horaCheia) {
       Voz.ultimaVarrFalada = agora;
       await api("/rest/v1/central_comandos", { metodo: "POST", cab: { Prefer: "return=minimal" }, corpo: { origem: "auto", texto: "VARREDURA AUTOMÁTICA", estado: "CONCLUIDO", resposta: v.resumo.slice(0, 3900), dados: { itens: v.itens }, criado_ms: agora, atualizado_ms: agora } });
-      if (v.itens.length || horaCheia) falar(v.resumo);
+      Voz.itensVarr = v.itens;
       registrarLog("auto", "Varredura automática", "CONCLUIDO", v.resumo);
     }
   } catch (_) {}
@@ -1586,8 +1586,10 @@ $("vzTexto").addEventListener("keydown", e => { if (e.key === "Enter") enviarVz(
 // DELTA PRO 1.0 (13/12/2026): painel de PLANTOES igual ao do celular, cerebro de conversa, blindagem e rotina diaria.
 // Tudo gratuito: regras + busca aproximada no proprio navegador. Nada aqui paga servico nem envia mensagem sozinho.
 // =====================================================================
-const VERSAO_CENTRAL = "DELTA PRO 1.0";
+const VERSAO_CENTRAL = "DELTA PRO 1.1";
 const NOVIDADES = [
+  "Vigia: só falo o que importa para o serviço (quem não assumiu, grupo sem canal, mensagem que não chegou, monitor sem sinal), já com a causa e a ação, e aviso quando resolve.",
+  "Entrega real: o app 2.0.49 confirma pelo ID quando a mensagem da Central aparece no grupo e reenvia uma vez se não aparecer.",
   "Painel PLANTÕES igual ao do celular: setores na ordem oficial, verde confirmado, vermelho sem confirmação.",
   "Conversa livre: entendo horas, data, tempo, plantões, escala, quem não confirmou e o próximo plantão. Se eu não entender, sugiro o que você quis dizer e aprendo.",
   "Depois que eu respondo, você fala por 25 segundos sem precisar dizer Central de novo.",
@@ -1614,7 +1616,7 @@ function plIni(p) { return msDeNum(p.data, hIni(p.horario)); }
 function plFim(p) { return msDeNum(p.data, hFim(p.horario)) + (hFim(p.horario) <= hIni(p.horario) ? 86400000 : 0); }
 
 // ---------- dados dos plantoes (mesmas tabelas que o celular sincroniza) ----------
-const Plant = { setores: [], escala: [], conf: [], msgs: [], env: [], hist: [], monMs: null, monOk: false, versao: null, cargaMs: 0, carregando: null, erro: "", memo: null };
+const Plant = { setores: [], escala: [], conf: [], msgs: [], env: [], ent: [], hist: [], monMs: null, monOk: false, versao: null, cargaMs: 0, carregando: null, erro: "", memo: null };
 async function carregarPlant(force) {
   if (Plant.carregando) return Plant.carregando;
   if (!force && Date.now() - Plant.cargaMs < 20000) return;
@@ -1628,7 +1630,7 @@ async function carregarPlant(force) {
         q("/rest/v1/dados?select=chave,conteudo&tabela=eq.setores&apagado=eq.false&limit=60"),
         q("/rest/v1/dados?select=chave,conteudo&tabela=eq.escala&apagado=eq.false" + f),
         q("/rest/v1/dados?select=chave,conteudo&tabela=eq.confirmacoes&apagado=eq.false" + f),
-        q("/rest/v1/dados?select=conteudo,alterado_ms&tabela=eq.msg&alterado_ms=gt." + (agora - 6 * 3600000) + "&order=alterado_ms.desc&limit=800"),
+        q("/rest/v1/dados?select=conteudo,alterado_ms&tabela=eq.msg&alterado_ms=gt." + (agora - 6 * 3600000) + "&order=alterado_ms.desc&limit=1200"),
         q("/rest/v1/historico?select=autor,descricao,quando_ms&order=quando_ms.desc&limit=12"),
         q("/rest/v1/rpc/monitor_principal_ms", { metodo: "POST", corpo: {} }),
         q("/rest/v1/versao_app?select=nome,codigo,publicado_ms&limit=1")
@@ -1637,7 +1639,7 @@ async function carregarPlant(force) {
       if (st) Plant.setores = st.map(x => x.conteudo).filter(Boolean);
       if (es) Plant.escala = es.map(x => Object.assign({ chave: x.chave }, x.conteudo));
       if (cf) Plant.conf = cf.map(x => Object.assign({ chave: x.chave }, x.conteudo));
-      if (ms) { Plant.msgs = ms.filter(x => x.conteudo && x.conteudo.tipo !== "ENVIADO"); Plant.env = ms.filter(x => x.conteudo && x.conteudo.tipo === "ENVIADO"); }
+      if (ms) { Plant.msgs = ms.filter(x => x.conteudo && x.conteudo.tipo !== "ENVIADO" && x.conteudo.tipo !== "ENTREGA"); Plant.env = ms.filter(x => x.conteudo && x.conteudo.tipo === "ENVIADO"); Plant.ent = ms.filter(x => x.conteudo && x.conteudo.tipo === "ENTREGA"); }
       if (hi) Plant.hist = hi;
       Plant.monOk = typeof mon === "number"; if (Plant.monOk) Plant.monMs = mon;
       if (ver && ver[0]) Plant.versao = ver[0];
@@ -1660,7 +1662,7 @@ function plantDemo() {
     if (i % 3 !== 2) Plant.conf.push({ chave: ch, setor_id: id, data: h, horario: hor, realizado: i === 1 ? "FELIPE" : nomes[i], origem: "AUTOMÁTICO - INÍCIO DE PLANTÃO", detalhe: "", registrada_em: agora - (40 - i) * 60000 });
   });
   Plant.msgs = [{ conteudo: { nome: "ALEXIS", tipo: "TEXTO", setor_id: "hotmart", instante: agora - 5 * 60000 }, alterado_ms: agora - 5 * 60000 }];
-  Plant.env = [{ conteudo: { tipo: "ENVIADO", resultado: "AVISO 7H ENVIADO PELO APP" }, alterado_ms: agora - 3600000 }];
+  Plant.env = [{ conteudo: { tipo: "ENVIADO", setor_id: "hotmart", resultado: "AVISO 7H ENVIADO PELO APP", texto: "CENTRAL DF\nID: DF-261213-0706-HO-CF", chave_plantao: "" }, alterado_ms: agora - 3600000 }]; Plant.ent = [{ conteudo: { tipo: "ENTREGA", setor_id: "hotmart", resultado: "ENTREGA CONFIRMADA NO GRUPO • DF-261213-0706-HO-CF" }, alterado_ms: agora - 3500000 }];
   Plant.hist = [{ autor: "MICHAEL", descricao: "CONFIRMOU HOTMART " + diaTxt(h) + " " + hor + ": ALEXIS", quando_ms: agora - 600000 }];
   Plant.monMs = agora - 4 * 60000; Plant.monOk = true; Plant.versao = { nome: "2.0.47 (base 1.24)", codigo: 47, publicado_ms: agora - 86400000 };
 }
@@ -1713,6 +1715,12 @@ function desenharPlant() {
   kpiPl(k, sem, "sem confirmação", sem ? "var(--vermelho)" : null); kpiPl(k, pend.length, "encerrados sem confirmação (7 dias)", pend.length ? "var(--amarelo)" : null);
   kpiPl(k, deHoje.filter(x => x.confirmado).length + " de " + deHoje.length, "plantões de hoje confirmados");
   raiz.appendChild(k);
+  const vg = Object.values(Vigia.achados).sort((a, b) => NIV[b.niv] - NIV[a.niv]);
+  if (vg.length) {
+    const cv = cartaoPl("EM ACOMPANHAMENTO AGORA (" + vg.length + ")"); cv.style.marginTop = "0"; cv.style.marginBottom = "16px";
+    cv.appendChild(tabelaPl(["Nível", "O quê", "Desde"], vg.slice(0, 12).map(x => [x.niv === "critico" ? "GRAVE" : x.niv === "atencao" ? "ATENÇÃO" : "INFO", x.painel, hhmm(x.primeira)])));
+    raiz.appendChild(cv);
+  }
   const g = el("div", "pl-grid");
   linhas.forEach(({ st, a, p }) => {
     const c = el("div", "pl-c " + (a ? (a.confirmado ? "v" : "r") : ""));
@@ -1746,7 +1754,9 @@ function desenharPlant() {
   const monOkRec = Plant.monOk && Plant.monMs && agora - Plant.monMs < 20 * 60000;
   sl("Celular do monitor", !Plant.monOk ? "não consegui ler" : (Plant.monMs ? "sinal há " + fmtT(agora - Plant.monMs) : "sem sinal"), monOkRec ? "var(--verde)" : "var(--vermelho)");
   sl("Aplicativo publicado", Plant.versao ? Plant.versao.nome : "não consegui ler");
-  sl("Mensagens da Central DF nos grupos (6 h)", ok + " enviada(s), " + (Plant.env.length - ok) + " que não saíram", Plant.env.length - ok ? "var(--amarelo)" : null);
+  sl("Mensagens da Central DF nos grupos (6 h)", ok + " disparada(s), " + (Plant.env.length - ok) + " que não saíram", Plant.env.length - ok ? "var(--amarelo)" : null);
+  { const conf = Plant.ent.filter(x => /CONFIRMADA NO GRUPO/i.test(x.conteudo.resultado || "")).length, nao = Plant.ent.filter(x => /N[ÃA]O CONFIRMADA/i.test(x.conteudo.resultado || "")).length;
+    sl("Entrega comprovada no grupo (6 h)", Plant.ent.length ? conf + " confirmada(s), " + nao + " sem confirmação" : "aguardando o app 2.0.49 no celular do monitor", nao ? "var(--amarelo)" : null); }
   sl("Mensagens recebidas dos grupos (6 h)", String(Plant.msgs.length));
   sl("Central do PC", VERSAO_CENTRAL + " • batimento " + (Voz.ultimoBat ? "há " + fmtT(agora - Voz.ultimoBat) : "aguardando"));
   raiz.appendChild(cs);
@@ -1819,6 +1829,7 @@ async function respSistema() {
   if (Plant.versao) p.push("Aplicativo publicado: " + Plant.versao.nome + ".");
   const ok = Plant.env.filter(x => !/N[ÃA]O (FOI )?ENVIADO/i.test(x.conteudo.resultado || "")).length;
   p.push("Mensagens da Central DF nos grupos, últimas 6 horas: " + ok + " enviada(s) e " + (Plant.env.length - ok) + " que não saíram.");
+  if (Plant.ent.length) p.push("Entrega comprovada no grupo: " + Plant.ent.filter(x => /CONFIRMADA NO GRUPO/i.test(x.conteudo.resultado || "")).length + " confirmada(s) e " + Plant.ent.filter(x => /N[ÃA]O CONFIRMADA/i.test(x.conteudo.resultado || "")).length + " sem confirmação.");
   p.push("Mensagens recebidas dos grupos nas últimas 6 horas: " + Plant.msgs.length + ".");
   p.push("Central do PC no ar, " + VERSAO_CENTRAL + ".");
   return p.join(" ");
@@ -1859,6 +1870,7 @@ const RX = [
   ["obrig", /^(muito )?(obrigad[oa]|brigad[oa]|valeu|show|perfeito|otimo|beleza|massa|top|legal|excelente|certo|entendi)( demais)?$/],
   ["tchau", /\b(tchau|ate logo|ate mais|ate amanha|pode descansar)\b/],
   ["critica", /\b(burr[oa]|lent[oa]|horrivel|pessim[oa]|ruim|nao entende|nao entendeu|nao presta|travou|travando)\b/],
+  ["vigia", /\b(o que (esta|ta) acontecendo|algum problema|algum erro|alguma pendencia|pendencias|tem (algum )?alerta|alertas|novidade no servico|como esta (o )?servico|como estao as coisas|situacao geral|o que precisa|tudo certo|tudo em ordem|esta tudo bem)\b/],
   ["sistema", /\b(celular do monitor|monitor|sinal do monitor|versao do (app|aplicativo)|mensagens? (da central|enviadas?)|grupos? do whatsapp|conexao com o servidor)\b/],
   ["semconf", /\b(sem confirmacao|nao confirmou|nao confirmaram|nao confirmado|falta confirmar|faltam confirmar|pendentes? de confirmacao|ainda nao confirm|confirmacoes pendentes|plantoes? sem confirmar|quem confirmou|quem ja confirmou)\b/],
   ["proximo", /\bproxim[oa]s? (plantao|plantoes|turno)\b|\bquem (entra|assume|vem|rende|chega)\b|\bquem (e|eh) o proximo\b/],
@@ -1888,6 +1900,7 @@ async function cerebro(original, t0, t, rowId, pend) {
       case "obrig": return { estado: "CONCLUIDO", resp: "Às ordens." };
       case "tchau": return { estado: "CONCLUIDO", resp: "Até logo. Fico no ar acompanhando." };
       case "critica": return { estado: "CONCLUIDO", resp: "Entendido, vou melhorar. Me diga a frase exata que não funcionou e eu aprendo: quando eu disser tal coisa, entenda tal comando." };
+      case "vigia": await vigiaCiclo(); return { estado: "CONCLUIDO", resp: respVigia() };
       case "sistema": return { estado: "CONCLUIDO", resp: await respSistema() };
       case "semconf": return { estado: "CONCLUIDO", resp: await respSemConf(t) };
       case "proximo": return { estado: "CONCLUIDO", resp: await respProximo(t) };
@@ -2027,6 +2040,163 @@ function resumoSaude() {
 }
 $("navPlant").onclick = () => mudarVista("plant");
 $("plAtualizar").onclick = () => { carregarPlant(true).then(desenharPlant); };
+
+// =====================================================================
+// VIGIA 1.1 (13/12/2026): a Central só fala o que importa para o serviço, já com a causa e o que ela está fazendo.
+// Regras: fala NOVO problema, fala "resolvido" quando some, não repete o que já avisou (repete grave a cada 60 min),
+// nunca fala ruído (voz do Windows, ninguém disponível, contagens). Cada problema vem com a ação e quem resolve.
+// =====================================================================
+const Vigia = { achados: {}, conhecidos: new Set(), primeira: true, ciclo: 0, ultimoCiclo: 0, falas: [], acoes: [], confVistas: new Set(), ultimoTexto: "" };
+const NIV = { critico: 3, atencao: 2, info: 1 };
+function idMsg(t) { const m = /DF-\d{6}-\d{4}-[A-Z0-9]+-[A-Z0-9]+/.exec(String(t || "")); return m ? m[0] : null; }
+function sNome(id) { return nomeSetor(id); }
+function tituloMsg(t) {
+  const x = String(t || "").toUpperCase();
+  if (/AVISO 7H|CONFIRMAÇÃO DE PLANTÃO|CONFIRMACAO DE PLANTAO/.test(x)) return "a pergunta de confirmação";
+  if (/PLANTÃO NÃO INICIADO|NÃO ASSUMIDO/.test(x)) return "a cobrança de plantão não assumido";
+  if (/ENCERRAMENTO PENDENTE|NÃO ENCERRADO/.test(x)) return "o aviso de encerramento pendente";
+  if (/ALERTA DE OCORRÊNCIA/.test(x)) return "o alerta de ocorrência";
+  return "uma mensagem automática";
+}
+function ehOk(x) { return !/N[ÃA]O (FOI )?ENVIADO/i.test((x.conteudo && x.conteudo.resultado) || ""); }
+
+// ---------- analise de entrega por setor ----------
+function analisarEntrega(agora) {
+  const out = { semCanal: [], naoApareceu: [], verifica: Plant.ent.length > 0 };
+  const entPorId = {};
+  Plant.ent.forEach(x => { const r = (x.conteudo && x.conteudo.resultado) || "", id = idMsg(r); if (id) entPorId[id] = /N[ÃA]O CONFIRMADA/i.test(r) ? "nao" : (entPorId[id] === "nao" ? "nao" : "sim"); });
+  const porSetor = {};
+  Plant.env.forEach(x => { const s = x.conteudo.setor_id; if (!s) return; (porSetor[s] = porSetor[s] || []).push(x); });
+  Object.keys(porSetor).forEach(s => {
+    const l = porSetor[s].sort((a, b) => b.alterado_ms - a.alterado_ms);
+    const recentes = l.filter(x => agora - x.alterado_ms < 90 * 60000);
+    const falhas = recentes.filter(x => !ehOk(x));
+    const sucessos6h = l.filter(ehOk);
+    if (falhas.length && !recentes.some(ehOk) && !sucessos6h.length) out.semCanal.push({ setor: s, desde: Math.min(...l.filter(x => !ehOk(x)).map(x => x.alterado_ms)), n: l.filter(x => !ehOk(x)).length });
+    else if (falhas.length >= 3 && !recentes.some(ehOk)) out.semCanal.push({ setor: s, desde: Math.min(...falhas.map(x => x.alterado_ms)), n: falhas.length });
+    if (out.verifica) l.filter(ehOk).forEach(x => {
+      const id = idMsg(x.conteudo.texto) || idMsg(x.conteudo.resultado); if (!id) return;
+      if (entPorId[id] === "nao" && agora - x.alterado_ms < 3 * 3600000) out.naoApareceu.push({ setor: s, id, quando: x.alterado_ms, tipo: tituloMsg(x.conteudo.texto), reenv: false });
+    });
+  });
+  const reenv = new Set(Plant.ent.filter(x => /REENVIADO/i.test((x.conteudo && x.conteudo.resultado) || "")).map(x => idMsg(x.conteudo.resultado)));
+  out.naoApareceu.forEach(n => { n.reenv = reenv.has(n.id); n.confirmadoDepois = entPorId[n.id] === "sim"; });
+  return out;
+}
+function cobrancaDoPlantao(p, agora) {
+  const l = Plant.env.filter(x => x.conteudo.chave_plantao === p.chave && agora - x.alterado_ms < 4 * 3600000).sort((a, b) => a.alterado_ms - b.alterado_ms);
+  if (!l.length) return "A Central DF ainda não cobrou no grupo.";
+  const ok = l.filter(ehOk);
+  if (ok.length) return "A Central DF já cobrou no grupo às " + hhmm(ok[ok.length - 1].alterado_ms) + ".";
+  return "A cobrança no grupo não saiu: a Central DF está sem o Responder desse grupo.";
+}
+
+// ---------- achados ----------
+function coletarAchados(agora) {
+  const A = []; const add = (chave, niv, fala, painel, acao) => A.push({ chave, niv, fala, painel: painel || fala, acao: acao || "" });
+  const sets = plSetores(), ent = analisarEntrega(agora);
+  // monitor
+  if (Plant.monOk) {
+    if (!Plant.monMs || agora - Plant.monMs > 20 * 60000) add("monitor", "critico", "O celular do monitor está sem sinal" + (Plant.monMs ? " há " + fmtT(agora - Plant.monMs) : "") + ". Sem ele, a Central DF não escreve nos grupos nem lê as confirmações. Confira se o celular está ligado, com internet e com o app aberto; estou olhando a cada 2 minutos e aviso quando voltar.");
+  }
+  // sem canal de escrita
+  ent.semCanal.forEach(c => add("canal|" + c.setor, "critico", "A Central DF não consegue escrever no grupo do " + sNome(c.setor) + " desde " + hhmm(c.desde) + ". Falta o Responder da conta da Central nesse grupo. Para destravar: abra o grupo pela conta da Central e mande qualquer mensagem, ou confira se o número da Central está no grupo com as notificações ligadas. Na próxima mensagem do grupo o app captura sozinho, e eu aviso quando normalizar.",
+    "Sem canal de escrita no grupo " + sNome(c.setor) + " (" + c.n + " tentativas sem sucesso)"));
+  // entrega nao confirmada
+  ent.naoApareceu.filter(n => !n.confirmadoDepois).forEach(n => add("entrega|" + n.id, "atencao", n.tipo.charAt(0).toUpperCase() + n.tipo.slice(1) + " do " + sNome(n.setor) + " das " + hhmm(n.quando) + " foi disparada, mas não apareceu no grupo." + (n.reenv ? " O app já reenviou uma vez." : " O app confere e reenvia uma vez sozinho."), "Entrega não confirmada: " + sNome(n.setor) + " " + hhmm(n.quando) + " (" + n.id + ")"));
+  // plantoes
+  sets.forEach(st => {
+    const a = plAgora(st.id, agora); if (!a) return;
+    const d = agora - a.ini, nome = a.nome || "";
+    if (!nome && d >= 0) add("sem-escalado|" + a.chave, "critico", "O plantão do " + sNome(st.id) + ", das " + rotHor(a.horario) + ", está sem ninguém escalado. Precisa de um nome agora.", "Plantão sem escalado: " + sNome(st.id) + " " + rotHor(a.horario));
+    else if (!a.confirmado && d >= 30 * 60000) {
+      const grave = d >= 60 * 60000;
+      add("nao-assumiu|" + a.chave, grave ? "critico" : "atencao", nome + " ainda não assumiu o " + sNome(st.id) + ". O plantão das " + rotHor(a.horario) + " começou há " + fmtT(d) + ". " + cobrancaDoPlantao(a, agora) + (grave ? " Já passou de uma hora: considere ligar para ele ou acionar cobertura." : ""),
+        "Não assumiu: " + nome + " no " + sNome(st.id) + " há " + fmtT(d));
+    }
+    // plantao comeca em breve sem escalado
+  });
+  sets.forEach(st => {
+    const p = plProximo(st.id, agora); if (!p) return;
+    const falta = p.ini - agora;
+    if (falta > 0 && falta <= 45 * 60000 && !p.nome) add("proximo-sem|" + p.chave, "critico", "O plantão do " + sNome(st.id) + " das " + rotHor(p.horario) + " começa em " + fmtT(falta) + " e não tem ninguém escalado.", "Próximo plantão sem escalado: " + sNome(st.id));
+  });
+  // encerrados sem confirmacao (hoje, ultimas 6h)
+  plPend(agora).filter(x => agora - x.fim < 6 * 3600000 && agora - x.fim > 30 * 60000).forEach(x => add("encerrado|" + x.chave, "atencao", "O plantão de " + x.nome + " no " + sNome(x.setor_id) + ", das " + rotHor(x.horario) + ", terminou sem nenhuma confirmação registrada. Vale conferir com o grupo antes de dar como falta.", "Encerrado sem confirmação: " + x.nome + " " + sNome(x.setor_id)));
+  // chamados (campo)
+  (dados.chamados || []).filter(semResposta).forEach(c => add("semresp|" + c.id, "critico", "O chamado do " + c.setor + " para " + (c.acionado || "sem responsável") + " está sem resposta há " + fmtT(agora - c.criado_ms) + ".", "Chamado sem resposta: " + c.setor));
+  // itens da varredura completa (sem o ruido e sem o que ja foi tratado acima)
+  (Voz.itensVarr || []).forEach(i => {
+    const t = i.t;
+    if (/Nenhum colaborador|Modo demonstra|voz em português|não tem voz|bloqueou a voz|mensagem\(ns\) da Central DF|pergunta das 7 horas|não conseguiu mandar nenhuma|celular do monitor|Sem resposta há|conexão lenta|Conexão lenta|Bateria|esperando há mais de 2 minutos/i.test(t)) return;
+    add("var|" + t.replace(/\d+/g, "#").slice(0, 60), i.n === "erro" ? "critico" : "atencao", t);
+  });
+  if (!Plant.cargaMs || Plant.erro) { /* leitura falhou: o proprio ciclo tenta de novo */ }
+  return A;
+}
+
+// ---------- ciclo ----------
+async function vigiaCiclo() {
+  if (!sessao && !demo) return;
+  const agora = Date.now(); Vigia.ultimoCiclo = agora; Vigia.ciclo++;
+  try { await carregarPlant(true); } catch (_) {}
+  // auto-correcoes seguras (silenciosas; so falo se algo continua errado)
+  try {
+    if (!demo && sessao && sessao.expira - agora < 180000) { await renovar(); Vigia.acoes.push("Renovei a sessão de administrador."); }
+    if (localStorage.getItem("df_mic_auto") === "1" && !Voz.ouvindo) { try { ouvirNoPc(); Vigia.acoes.push("Religuei o microfone."); } catch (_) {} }
+  } catch (_) {}
+  if (!Plant.cargaMs) return;
+  const achados = coletarAchados(agora);
+  const novos = [], resolvidos = [], repetir = [];
+  const atual = {}; achados.forEach(a => { atual[a.chave] = a; });
+  achados.forEach(a => {
+    const ant = Vigia.achados[a.chave];
+    if (!ant) { novos.push(a); Vigia.achados[a.chave] = { chave: a.chave, primeira: agora, ultimaFala: 0, niv: a.niv, painel: a.painel, fala: a.fala }; }
+    else { ant.painel = a.painel; ant.fala = a.fala; if (a.niv === "critico" && agora - ant.ultimaFala > 60 * 60000 && ant.ultimaFala) repetir.push(a); }
+  });
+  Object.keys(Vigia.achados).forEach(k => {
+    if (!atual[k]) { const ant = Vigia.achados[k]; if (ant.ultimaFala && NIV[ant.niv] >= 2) resolvidos.push(ant); delete Vigia.achados[k]; }
+  });
+  // confirmacoes novas: quem assumiu agora
+  const assumiram = [];
+  Plant.conf.forEach(c => {
+    if (Vigia.confVistas.has(c.chave)) return; Vigia.confVistas.add(c.chave);
+    if (Vigia.primeira) return;
+    if (c.registrada_em && agora - c.registrada_em < 15 * 60000) { const p = plItens().find(x => x.chave === c.chave); if (p) assumiram.push(p); }
+  });
+  const falas = [];
+  const grav = novos.concat(repetir).sort((a, b) => NIV[b.niv] - NIV[a.niv]);
+  grav.filter(a => NIV[a.niv] >= 2).slice(0, 2).forEach(a => { falas.push(a.fala); Vigia.achados[a.chave].ultimaFala = agora; });
+  const resto = grav.filter(a => NIV[a.niv] >= 2).length - Math.min(2, grav.filter(a => NIV[a.niv] >= 2).length);
+  if (resto > 0) falas.push("Mais " + resto + (resto === 1 ? " ponto" : " pontos") + " na tela Plantões.");
+  grav.filter(a => NIV[a.niv] < 2).forEach(a => { Vigia.achados[a.chave].ultimaFala = 0; });
+  resolvidos.slice(0, 3).forEach(r => { const f = fraseResolvido(r); if (f) falas.push(f); });
+  assumiram.slice(0, 3).forEach(p => falas.push(p.nome + " assumiu o " + sNome(p.setor_id) + (p.conf && p.conf.registrada_em ? " às " + hhmm(p.conf.registrada_em) : "") + (p.subst ? ", no lugar de " + (p.escalado || "ninguém") : "") + "."));
+  Vigia.primeira = false;
+  if (Vigia.acoes.length && falas.length) { falas.push(Vigia.acoes.join(" ")); }
+  Vigia.acoes = [];
+  if (falas.length) {
+    const texto = falas.join(" ");
+    Vigia.ultimoTexto = texto; Vigia.falas.unshift({ em: agora, texto }); if (Vigia.falas.length > 30) Vigia.falas.pop();
+    falar(texto); registrarLog("auto", "Vigia", "CONCLUIDO", texto);
+    if (!demo) { try { await api("/rest/v1/central_comandos", { metodo: "POST", cab: { Prefer: "return=minimal" }, corpo: { origem: "auto", texto: "VIGIA", estado: "CONCLUIDO", resposta: texto.slice(0, 3900), dados: { achados: achados.map(a => ({ chave: a.chave, niv: a.niv })) }, criado_ms: agora, atualizado_ms: agora } }); } catch (_) {} }
+  }
+  if (vista === "plant") desenharPlant();
+}
+function fraseResolvido(r) {
+  const k = r.chave || "";
+  if (k.indexOf("canal|") === 0) return "A Central DF voltou a escrever no grupo do " + sNome(k.split("|")[1]) + ".";
+  if (k === "monitor") return "O celular do monitor voltou a dar sinal.";
+  if (k.indexOf("nao-assumiu|") === 0 || k.indexOf("entrega|") === 0 || k.indexOf("encerrado|") === 0) return "";
+  return "Resolvido: " + String(r.painel).replace(/\.$/, "") + ".";
+}
+function respVigia() {
+  const l = Object.values(Vigia.achados).sort((a, b) => NIV[b.niv] - NIV[a.niv]);
+  if (!l.length) return "Nada pendente agora: plantões, grupos, monitor e sistema em ordem.";
+  return l.length + " ponto(s) em acompanhamento. " + l.slice(0, 4).map(x => x.fala).join(" ");
+}
+setInterval(() => { vigiaCiclo().catch(e => registrarErroJs("vigia: " + (e && e.message))); }, 2 * 60000);
+setTimeout(() => { vigiaCiclo().catch(e => registrarErroJs("vigia: " + (e && e.message))); }, 25000);
 
 $("entrar").onclick = entrar;
 $("senha").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
