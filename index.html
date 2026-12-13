@@ -1315,6 +1315,15 @@ async function varredura(auto) {
       const pend = await api("/rest/v1/central_comandos?select=id,criado_ms&estado=eq.PENDENTE&criado_ms=lt." + (agora - 120000) + "&limit=5");
       if (pend.length) add("aviso", pend.length + " comando(s) do celular esperando há mais de 2 minutos.");
     } catch (_) {}
+
+    try {
+      const mv = await api("/rest/v1/monitor_vivo?select=em_ms,celular&limit=1");
+      if (!mv.length || agora - mv[0].em_ms > 20 * 60000) add("erro", "O celular do monitor não dá sinal" + (mv.length ? " há " + fmtT(agora - mv[0].em_ms) : "") + ". Sem ele a Central DF não manda avisos nos grupos.");
+      const env = await api("/rest/v1/dados?select=conteudo&tabela=eq.msg&conteudo-%3E%3Etipo=eq.ENVIADO&alterado_ms=gt." + (agora - 6 * 3600000) + "&limit=400");
+      const falhou = env.filter(x => /N[ÃA]O (FOI )?ENVIADO/i.test((x.conteudo && x.conteudo.resultado) || "")).length, foi = env.length - falhou;
+      if (falhou && !foi) add("erro", "A Central DF não conseguiu mandar nenhuma das " + falhou + " mensagens nos grupos nas últimas 6 horas. O celular do monitor ainda não tem o Responder da conta da Central. Veja Ajustes, Monitor, Conta da Central.");
+      else if (falhou) add("aviso", falhou + " mensagem(ns) da Central DF não saíram nos grupos nas últimas 6 horas, " + foi + " saíram.");
+    } catch (_) {}
   }
   const erros = itens.filter(i => i.n === "erro"), avisos = itens.filter(i => i.n === "aviso");
   let resumo;
