@@ -225,7 +225,7 @@
       <div class="cartao" id="vzVoz" style="margin-bottom:14px; display:flex; gap:8px; align-items:center; flex-wrap:wrap">
         <b style="font-size:12px">VOZ DA CENTRAL</b>
         <select id="vzVozSel" style="flex:1; min-width:180px"></select>
-        <button class="sec" id="vzVozMais">MAIS RÁPIDA</button><button class="sec" id="vzVozMenos">MAIS LENTA</button><button id="vzVozTeste">TESTAR VOZ</button>
+        <button class="sec" id="vzVozImp">VOZ IMPONENTE</button><button class="sec" id="vzVozMais">MAIS RÁPIDA</button><button class="sec" id="vzVozMenos">MAIS LENTA</button><button id="vzVozTeste">TESTAR VOZ</button>
       </div>
       <div class="cartao" id="vzLog"></div>
     </section>
@@ -938,6 +938,7 @@ const INTENCOES = [
   { k: "ajuda", p: 1, f: ["ajuda", "ajude", "comandos", "o que voce faz", "o que voce sabe", "o que posso falar", "como funciona", "help", "exemplos"] },
   { k: "repete", p: 1, f: ["repete", "repita", "repetir", "de novo", "falar de novo", "nao entendi", "o que voce disse"] },
   { k: "oi", p: 1, f: ["oi", "ola", "bom dia", "boa tarde", "boa noite", "tudo bem", "e ai", "alo", "me ouve", "esta me ouvindo", "esta ai", "voce esta ai", "teste de som", "testando", "ouvindo"] },
+  { k: "imponente", p: 10, f: ["voz imponente", "voz grave", "voz forte", "voz de comando", "voz firme", "voz poderosa", "mais grave", "voz de homem imponente"] },
   { k: "trocarvoz", p: 9, f: ["trocar voz", "mudar voz", "troca a voz", "muda a voz", "mude a voz", "troque a voz", "troque voz", "outra voz", "voz diferente", "nao gostei da voz", "nao gosto da voz", "trocar a voz", "mudar a voz"] },
   { k: "vozfem", p: 9, f: ["voz feminina", "voz de mulher", "voz da maria", "voz mulher"] },
   { k: "vozmasc", p: 9, f: ["voz masculina", "voz de homem", "voz do daniel", "voz homem"] },
@@ -1137,6 +1138,7 @@ async function tratar(original, rowId) {
     case "ajuda": return { estado: "CONCLUIDO", resp: AJUDA };
     case "repete": return { estado: "CONCLUIDO", resp: Voz.ultimaResp || "Ainda não falei nada." };
     case "oi": return { estado: "CONCLUIDO", resp: "Central no ar. Pode falar." };
+    case "imponente": { const v = vozesPt().find(x => RE_MASC.test(x.name)) || escolherVoz(); salvarPrefVoz({ nome: v ? v.name : undefined, rate: (v && /natural|online/i.test(v.name)) ? 0.95 : 0.88, pitch: (v && /natural|online/i.test(v.name)) ? 0.9 : 0.7 }); return { estado: "CONCLUIDO", resp: "Voz imponente ativada. Aqui é a Central. Estou no comando." }; }
     case "trocarvoz": { const pt = vozesPt(); if (!pt.length) return { estado: "ERRO", resp: "Este computador só tem uma voz instalada." }; const at = escolherVoz(); const i = pt.findIndex(x => at && x.name === at.name); const v = pt[(i + 1) % pt.length]; salvarPrefVoz({ nome: v.name }); return { estado: "CONCLUIDO", resp: "Pronto. Agora estou falando com a voz " + nomeCurto(v) + ". Se não gostar, diga trocar voz de novo." }; }
     case "vozfem": { const v = vozesPt().find(x => RE_FEM.test(x.name)); if (!v) return { estado: "ERRO", resp: "Não achei voz feminina neste computador." }; salvarPrefVoz({ nome: v.name }); return { estado: "CONCLUIDO", resp: "Pronto, voz feminina: " + nomeCurto(v) + "." }; }
     case "vozmasc": { const v = vozesPt().find(x => RE_MASC.test(x.name)); if (!v) return { estado: "ERRO", resp: "Não achei voz masculina neste computador." }; salvarPrefVoz({ nome: v.name }); return { estado: "CONCLUIDO", resp: "Pronto, voz masculina: " + nomeCurto(v) + "." }; }
@@ -1171,7 +1173,7 @@ async function tratar(original, rowId) {
 }
 
 // ---------- voz (falar) ----------
-const RE_FEM = /maria|francisca|thalita|fernanda|luciana|vitoria|feminin|female/i, RE_MASC = /daniel|antonio|ricardo|felipe|donato|masculin|male/i;
+const RE_FEM = /maria|francisca|thalita|fernanda|luciana|vitoria|feminin|female/i, RE_MASC = /daniel|antonio|ricardo|felipe|donato|humberto|julio|masculin|\bmale/i;
 function prefVoz() { try { return JSON.parse(localStorage.getItem("df_voz") || "{}") || {}; } catch (_) { return {}; } }
 function salvarPrefVoz(p) { try { localStorage.setItem("df_voz", JSON.stringify(Object.assign(prefVoz(), p))); } catch (_) {} }
 function vozesPt() {
@@ -1182,14 +1184,15 @@ function vozesPt() {
 function escolherVoz() {
   const pt = vozesPt(), pref = prefVoz();
   if (pref.nome) { const v = pt.find(x => x.name === pref.nome); if (v) return v; }
-  return pt.find(v => RE_FEM.test(v.name)) || pt.find(v => /google|microsoft/i.test(v.name)) || pt[0] || null;
+  const nat = v => /natural|online/i.test(v.name);
+  return pt.find(v => RE_MASC.test(v.name) && nat(v)) || pt.find(v => RE_MASC.test(v.name)) || pt.find(nat) || pt.find(v => /google|microsoft/i.test(v.name)) || pt[0] || null;
 }
 function nomeCurto(v) { return v ? v.name.replace(/^Microsoft\s+/i, "").replace(/\s+-\s+.*$/, "") : "padrao"; }
 function falar(texto) {
   if (!Voz.falar || !window.speechSynthesis || !texto) return;
   const partes = String(texto).replace(/\s+/g, " ").match(/[^.!?]+[.!?]?/g) || [texto];
   partes.map(x => x.trim()).filter(Boolean).forEach(p => {
-    const u = new SpeechSynthesisUtterance(p); u.lang = "pt-BR"; const v = escolherVoz(); if (v) u.voice = v; u.rate = prefVoz().rate || 1.0;
+    const u = new SpeechSynthesisUtterance(p); u.lang = "pt-BR"; const v = escolherVoz(); if (v) u.voice = v; u.rate = prefVoz().rate || 0.95; u.pitch = prefVoz().pitch || ((v && /natural|online/i.test(v.name)) ? 0.9 : 0.8);
     u.onstart = () => { Voz.ultimaFalaOk = Date.now(); Voz.bloqueada = false; };
     u.onerror = (e) => { if (e.error === "not-allowed") Voz.bloqueada = true; };
     speechSynthesis.speak(u);
@@ -1364,6 +1367,7 @@ function montarSeletorVoz() { const sel = $("vzVozSel"), at = escolherVoz(); sel
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = montarSeletorVoz;
 montarSeletorVoz();
 $("vzVozSel").onchange = () => { salvarPrefVoz({ nome: $("vzVozSel").value }); falar("Esta é a minha nova voz."); };
+$("vzVozImp").onclick = () => { const v = vozesPt().find(x => RE_MASC.test(x.name)) || escolherVoz(); salvarPrefVoz({ nome: v ? v.name : undefined, rate: (v && /natural|online/i.test(v.name)) ? 0.95 : 0.88, pitch: (v && /natural|online/i.test(v.name)) ? 0.9 : 0.7 }); falar("Voz imponente ativada. Aqui é a Central. Estou no comando."); montarSeletorVoz(); };
 $("vzVozTeste").onclick = () => { liberarSom(); };
 $("vzVozMais").onclick = () => { salvarPrefVoz({ rate: Math.min(1.6, (prefVoz().rate || 1.0) + 0.15) }); falar("Falando mais rápido."); };
 $("vzVozMenos").onclick = () => { salvarPrefVoz({ rate: Math.max(0.6, (prefVoz().rate || 1.0) - 0.15) }); falar("Falando mais devagar."); };
