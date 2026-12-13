@@ -1324,16 +1324,57 @@ async function varredura(auto) {
       if (falhou && !foi) add("erro", "A Central DF não conseguiu mandar nenhuma das " + falhou + " mensagens nos grupos nas últimas 6 horas. O celular do monitor ainda não tem o Responder da conta da Central. Veja Ajustes, Monitor, Conta da Central.");
       else if (falhou) add("aviso", falhou + " mensagem(ns) da Central DF não saíram nos grupos nas últimas 6 horas, " + foi + " saíram.");
     } catch (_) {}
+    try {
+      const rec = await api("/rest/v1/dados?select=conteudo&tabela=eq.msg&alterado_ms=gt." + (agora - 15 * 60000) + "&limit=200");
+      const quem = {};
+      rec.forEach(x => { const c = x.conteudo || {}; if (c.tipo && c.tipo !== "ENVIADO" && c.nome) quem[c.nome + (c.setor_id ? " (" + String(c.setor_id).replace(/_/g, " ") + ")" : "")] = 1; });
+      const nomes = Object.keys(quem);
+      Voz.atividade = nomes.length ? "Nos últimos 15 minutos chegaram mensagens de: " + nomes.slice(0, 8).join(", ") + "." : "Nenhuma mensagem de colaborador nos últimos 15 minutos.";
+      const hb = new Date(agora - 3 * 3600000), hh = hb.getUTCHours() * 60 + hb.getUTCMinutes();
+      if (hh >= 7 * 60 + 30 && hh < 12 * 60) {
+        const dia = hb.getUTCFullYear() + "-" + String(hb.getUTCMonth() + 1).padStart(2, "0") + "-" + String(hb.getUTCDate()).padStart(2, "0");
+        const ini = Date.UTC(hb.getUTCFullYear(), hb.getUTCMonth(), hb.getUTCDate(), 10, 0, 0);
+        const d7 = await api("/rest/v1/dados?select=conteudo&tabela=eq.msg&conteudo-%3E%3Etipo=eq.ENVIADO&alterado_ms=gt." + ini + "&limit=300");
+        const t7 = d7.filter(x => /AVISO 7H/i.test((x.conteudo && x.conteudo.resultado) || ""));
+        const ok7 = t7.filter(x => /AVISO 7H ENVIADO/i.test(x.conteudo.resultado)).length, ruim7 = t7.filter(x => /N[ÃA]O ENVIADO/i.test(x.conteudo.resultado)).length;
+        if (ruim7 && !ok7) add("erro", "A pergunta das 7 horas não saiu em nenhum grupo hoje (" + ruim7 + " tentativa(s)).");
+        else if (ruim7) add("aviso", "A pergunta das 7 horas saiu em " + ok7 + " e falhou em " + ruim7 + " plantão(ões) hoje.");
+      }
+    } catch (_) {}
   }
   const erros = itens.filter(i => i.n === "erro"), avisos = itens.filter(i => i.n === "aviso");
   let resumo;
   if (!itens.length) resumo = "Varredura concluída. Tudo certo: conexão, tabelas, chamados e voz funcionando, sem alertas.";
   else resumo = "Varredura concluída. " + (erros.length ? erros.length + " erro(s)" : "Sem erros") + (avisos.length ? " e " + avisos.length + " aviso(s)" : "") + ". " + itens.slice(0, 6).map(i => i.t).join(" ") + (itens.length > 6 ? " E mais " + (itens.length - 6) + "." : "");
+  if (auto && Voz.atividade) resumo += " " + Voz.atividade;
   Voz.ultimaVarr = agora; Voz.ultimaVarrTxt = resumo;
   return { itens, resumo, erros: erros.length, avisos: avisos.length };
 }
+
+// ---------- cópia diária do banco (arquivo no Downloads do notebook) ----------
+async function backupDiario() {
+  if (demo || !sessao) return;
+  const agora = new Date(Date.now() - 3 * 3600000), dia = agora.toISOString().slice(0, 10);
+  let feito = ""; try { feito = localStorage.getItem("df_backup_dia") || ""; } catch (_) {}
+  if (feito === dia || agora.getUTCHours() < 3) return;
+  try {
+    const linhas = []; let desde = 0;
+    for (let i = 0; i < 40; i++) {
+      const lote = await api("/rest/v1/dados?select=*&tabela=neq.msg&order=alterado_ms.asc&limit=1000&offset=" + desde);
+      linhas.push(...lote); if (lote.length < 1000) break; desde += 1000;
+    }
+    const corpo = JSON.stringify({ gerado_em: new Date().toISOString(), tabela: "dados (sem msg)", total: linhas.length, linhas });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([corpo], { type: "application/json" }));
+    a.download = "DELTA_BACKUP_" + dia + ".json";
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    try { localStorage.setItem("df_backup_dia", dia); } catch (_) {}
+    registrarLog("auto", "Cópia diária do banco", "CONCLUIDO", linhas.length + " registros em DELTA_BACKUP_" + dia + ".json (pasta Downloads).");
+  } catch (e) { registrarLog("auto", "Cópia diária do banco", "ERRO", String(e && e.message || e)); }
+}
 async function varreduraAuto() {
   if (demo || !sessao) return;
+  backupDiario();
   try {
     const v = await varredura(true), agora = Date.now();
     const assinatura = v.itens.map(i => i.n + i.t.replace(/\d+/g, "#")).sort().join("|");
@@ -1431,7 +1472,7 @@ function iniciarVoz() {
   if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; }
   baterCoracao(); Voz.tBat = setInterval(baterCoracao, 30000);
   Voz.tPoll = setInterval(pollComandos, 3000);
-  setTimeout(varreduraAuto, 20000); Voz.tVarr = setInterval(varreduraAuto, 10 * 60000);
+  setTimeout(varreduraAuto, 20000); Voz.tVarr = setInterval(varreduraAuto, 15 * 60000);
 }
 function pararVoz() { clearInterval(Voz.tBat); clearInterval(Voz.tPoll); clearInterval(Voz.tVarr); Voz.tBat = Voz.tPoll = Voz.tVarr = null; Voz.ouvindo = false; try { if (Voz.rec) Voz.rec.stop(); } catch (_) {} }
 $("navVoz").onclick = () => mudarVista("voz");
