@@ -7,7 +7,8 @@
 <title>DELTA FORCE - CENTRAL</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://qhrttcupvqfjxaaciyne.supabase.co https://api.open-meteo.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
-<script>if (window.top !== window.self) { document.documentElement.style.display = "none"; }</script>
+<script>if (window.top !== window.self) { document.documentElement.style.display = "none"; }
+(function () { var raw = Date.now.bind(Date); window.__rawNow = raw; window.__desloc = 0; Date.now = function () { return raw() + (window.__desloc || 0); }; })();</script>
 <style>
   :root { --fundo:#eef2f7; --painel:#ffffff; --cartao:#ffffff; --linha:#dce3ec; --texto:#0f172a; --cinza:#566273; --suave:#8a95a5;
           --destaque:#2c93a6; --destaque2:#1f7587; --verde:#0e9f6e; --amarelo:#b7791f; --vermelho:#d93f3b; --azul:#2563eb;
@@ -1378,7 +1379,7 @@ async function varredura(auto) {
   if (!demo && sessao) {
     try {
       const sv = await api("/rest/v1/rpc/agora_ms", { metodo: "POST", corpo: {} });
-      if (typeof sv === "number" && Math.abs(sv - Date.now()) > 120000) add("erro", "O relógio do notebook está " + fmtT(Math.abs(sv - Date.now())) + (sv > Date.now() ? " atrasado" : " adiantado") + ". Acerte a hora do Windows.");
+      const cru = window.__rawNow(); if (typeof sv === "number" && Math.abs(sv - cru) > 120000) add("aviso", "O relógio do Windows está " + fmtT(Math.abs(sv - cru)) + (sv > cru ? " atrasado" : " adiantado") + "; a Central já usa a hora do servidor. Quando puder, ative Hora automática no Windows.");
     } catch (_) {}
     try {
       await carregarPlant(true);
@@ -2197,6 +2198,106 @@ function respVigia() {
 }
 setInterval(() => { vigiaCiclo().catch(e => registrarErroJs("vigia: " + (e && e.message))); }, 2 * 60000);
 setTimeout(() => { vigiaCiclo().catch(e => registrarErroJs("vigia: " + (e && e.message))); }, 25000);
+
+// =====================================================================
+// AUTOCURA 1.2 (13/12/2026): a Central se corrige sozinha, sem pedir permissao e sem ninguem executar nada.
+//  - hora do servidor no lugar da hora do Windows (relogio atrasado nao distorce mais plantoes nem batimento)
+//  - cópia diária do banco sem janela "Salvar como" (guarda dentro do navegador; baixa so quando voce pede)
+//  - tela e abas acordadas (audio inaudivel + wake lock), titulo com carimbo para o GUARDIAO do Windows reiniciar se travar
+//  - qualquer erro em sequencia: renova sessao, recarrega dados, e por fim recarrega a pagina
+// =====================================================================
+Voz.relSinc = 0; Voz.autocura = []; Voz.apiOkUltimo = Date.now(); Voz.ultimoReloadErros = 0;
+function logCura(txt) { Voz.autocura.unshift({ em: Date.now(), txt }); if (Voz.autocura.length > 30) Voz.autocura.pop(); Voz.est.curas = (Voz.est.curas || 0) + 1; registrarLog("auto", "Autocura", "CONCLUIDO", txt); }
+
+async function sincronizarRelogio() {
+  if (demo || !sessao) return;
+  try {
+    const t0 = window.__rawNow(), s = await api("/rest/v1/rpc/agora_ms", { metodo: "POST", corpo: {}, limite: 8000 }), t1 = window.__rawNow();
+    if (typeof s !== "number") return;
+    const desloc = Math.round(s + (t1 - t0) / 2 - t1);
+    Voz.relSinc = Date.now();
+    if (Math.abs(desloc - (window.__desloc || 0)) > 2000) {
+      const antes = window.__desloc || 0; window.__desloc = desloc; Voz.tickAnt = 0;
+      Voz.desloc = desloc;
+      if (Math.abs(desloc) > 120000 && Math.abs(antes) <= 120000) logCura("O relógio do Windows está " + fmtT(Math.abs(desloc)) + (desloc > 0 ? " atrasado" : " adiantado") + ". Passei a usar a hora do servidor; nada fica errado por causa disso.");
+    }
+  } catch (_) {}
+}
+
+// ---------- copia diaria sem janela ----------
+function idbAbrir() { return new Promise((ok, no) => { const r = indexedDB.open("df_central", 1); r.onupgradeneeded = () => r.result.createObjectStore("copias"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
+async function idbOp(modo, fn) { const db = await idbAbrir(); return new Promise((ok, no) => { const tx = db.transaction("copias", modo), st = tx.objectStore("copias"), rq = fn(st); tx.oncomplete = () => ok(rq && rq.result); tx.onerror = () => no(tx.error); }); }
+async function montarCopia() {
+  const linhas = []; let desde = 0;
+  for (let i = 0; i < 40; i++) {
+    const lote = await api("/rest/v1/dados?select=*&tabela=neq.msg&order=alterado_ms.asc&limit=1000&offset=" + desde, { limite: 60000 });
+    linhas.push(...lote); if (lote.length < 1000) break; desde += 1000;
+  }
+  return JSON.stringify({ gerado_em: new Date(Date.now()).toISOString(), tabela: "dados (sem msg)", total: linhas.length, linhas });
+}
+async function backupDiario() {
+  if (demo || !sessao) return;
+  const agora = new Date(Date.now() - 3 * 3600000), dia = agora.toISOString().slice(0, 10);
+  let feito = ""; try { feito = localStorage.getItem("df_backup_dia") || ""; } catch (_) {}
+  if (feito === dia || agora.getUTCHours() < 3) return;
+  try {
+    const corpo = await montarCopia();
+    await idbOp("readwrite", st => st.put(corpo, "DELTA_BACKUP_" + dia));
+    const chaves = (await idbOp("readonly", st => st.getAllKeys())) || [];
+    chaves.sort().slice(0, Math.max(0, chaves.length - 5)).forEach(k => idbOp("readwrite", st => st.delete(k)).catch(() => {}));
+    try { localStorage.setItem("df_backup_dia", dia); } catch (_) {}
+    registrarLog("auto", "Cópia diária do banco", "CONCLUIDO", "Cópia de " + diaTxt(numData()) + " guardada dentro da Central (últimas 5). Diga: baixar cópia do banco, para salvar um arquivo.");
+  } catch (e) { registrarLog("auto", "Cópia diária do banco", "ERRO", String(e && e.message || e)); registrarErroJs("backup: " + (e && e.message)); }
+}
+async function baixarCopia() {
+  const dia = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+  let corpo = null; try { const ch = ((await idbOp("readonly", st => st.getAllKeys())) || []).sort(); if (ch.length) corpo = await idbOp("readonly", st => st.get(ch[ch.length - 1])); } catch (_) {}
+  if (!corpo) corpo = await montarCopia();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([corpo], { type: "application/json" })); a.download = "DELTA_BACKUP_" + dia + ".json";
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  return "Cópia do banco gerada. Se o Edge abrir a janela Salvar como, confirme em Salvar.";
+}
+
+// ---------- acordada: audio inaudivel + wake lock ----------
+async function manterAcordada() {
+  try {
+    if (!Voz.ka) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { const c = new AC(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 25; g.gain.value = 0.003; o.connect(g); g.connect(c.destination); o.start(); Voz.ka = c; } }
+    if (Voz.ka && Voz.ka.state === "suspended") await Voz.ka.resume();
+  } catch (_) {}
+  try { if (navigator.wakeLock && (!Voz.wl || Voz.wl.released)) Voz.wl = await navigator.wakeLock.request("screen"); } catch (_) {}
+}
+
+// ---------- vigia interno de saude ----------
+async function autocuraCiclo() {
+  const agora = Date.now();
+  try { document.title = "DELTA FORCE - CENTRAL | " + new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(new Date(window.__rawNow())); } catch (_) {}
+  if (!Voz.relSinc || agora - Voz.relSinc > 10 * 60000) sincronizarRelogio();
+  manterAcordada();
+  // chamadas ao servidor falhando em sequencia
+  const f5 = Voz.apiFalhas.filter(t => agora - t < 5 * 60000).length;
+  if (sessao && f5 >= 6 && agora - (Voz.ultimaCuraRede || 0) > 5 * 60000) {
+    Voz.ultimaCuraRede = agora;
+    try { await renovar(); } catch (_) {}
+    try { await carregar(); logCura("Muitas falhas de rede (" + f5 + " em 5 min). Renovei a sessão e recarreguei os dados."); } catch (_) {}
+  }
+  if (sessao && f5 >= 25 && agora - (Voz.ultimoReloadRede || 0) > 30 * 60000) {
+    Voz.ultimoReloadRede = agora; try { localStorage.setItem("df_reload_rede", String(agora)); } catch (_) {}
+    logCura("Rede instável há minutos. Reiniciando a página da Central."); setTimeout(() => location.reload(), 1500);
+  }
+  // erros de programa em excesso: recarrega a pagina (no maximo a cada 30 min)
+  const e10 = Voz.errosJs.filter(e => agora - e.em < 10 * 60000).length;
+  if (sessao && e10 >= 12 && agora - Voz.ultimoReloadErros > 30 * 60000) {
+    Voz.ultimoReloadErros = agora; enviarErros().finally(() => { logCura(e10 + " erros de programa em 10 min. Reiniciando a página da Central."); setTimeout(() => location.reload(), 1500); });
+  }
+  // painel desconectado: recarrega dados
+  if (sessao && !demo && !(document.getElementById("status").textContent || "").includes("AO VIVO") && agora - (Voz.ultimaCuraPainel || 0) > 2 * 60000) {
+    Voz.ultimaCuraPainel = agora; try { await carregar(); } catch (_) {}
+  }
+}
+setInterval(() => { autocuraCiclo().catch(e => registrarErroJs("autocura: " + (e && e.message))); }, 5000);
+setTimeout(() => { sincronizarRelogio(); manterAcordada(); }, 8000);
+document.addEventListener("click", () => manterAcordada(), { once: false });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { manterAcordada(); sincronizarRelogio(); } });
 
 $("entrar").onclick = entrar;
 $("senha").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
