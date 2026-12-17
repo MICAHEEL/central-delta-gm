@@ -1709,7 +1709,7 @@ $("vzTexto").addEventListener("keydown", e => { if (e.key === "Enter") enviarVz(
 // DELTA PRO 1.0 (13/12/2026): painel de PLANTOES igual ao do celular, cerebro de conversa, blindagem e rotina diaria.
 // Tudo gratuito: regras + busca aproximada no proprio navegador. Nada aqui paga servico nem envia mensagem sozinho.
 // =====================================================================
-const VERSAO_CENTRAL = "DELTA PRO 1.5";
+const VERSAO_CENTRAL = "DELTA PRO 1.6";
 const NOVIDADES = [
   "Cérebro 1.4: visual novo ao vivo, abas de erros, trocas, canais, aprendizado, atualizações e diário; trocas informadas no grupo são gravadas na escala e avisadas.",
   "Garantia: se o app não tiver perguntado, até as 8h, se o plantão de hoje está confirmado, eu coloco a mesma pergunta na fila e o celular manda no grupo.",
@@ -2500,6 +2500,7 @@ const V14 = {
   atualiz: [], proc: new Set(), cursor: 0, curaHoje: 0, filtro: "TODOS", ini: Date.now(), cicloEm: 0, canalDia: "", salvarAprend: 0, ocupado: {}
 };
 const V14_VERSOES = [
+  { v: "1.6", d: "17/12/2026", t: ["Precisa de você: a Central lê o que o app confere (escala sem dono, sem sinal de quem está de plantão, fechamento retido por pendência) e fala uma vez, sem vermelho na tela.", "Sem sinal nunca é tratado como falta: só indica o tempo desde o último registro.", "O app avisa o seu celular quando a Central do notebook fica 10 minutos sem sinal, de hora em hora, e quando ela volta."] },
   { v: "1.5", d: "17/12/2026", t: ["Ordens do celular: reiniciar a Central, atualizar a Central e conferir canais (botões no app 2.0.54).", "Guardião do Windows: reabre a Central se o Edge fechar ou travar e inicia junto com o Windows.", "Tela principal sem vermelho de erro: selo azul \"A Central está resolvendo\", erros só na aba Erros e só depois de 5 minutos.", "Frases que não são comando (conversa captada pela voz) não viram erro.", "Grupos com mensagem automática desligada (Ajustes do app) não geram alerta de canal nem fila de envio."] },
   { v: "1.4", d: "13/12/2026", t: ["Visual novo, sempre ao vivo, com faixa do cérebro, diário e feed em tempo real.", "Abas Erros, Trocas, Canais, Aprendizado, Atualizações e Diário.", "Autocura: fila de envios destravada sozinha, reenvio quando o canal volta, mensagens velhas descartadas.", "Teste de canal de cada grupo (o celular monitor informa quais grupos têm o Responder pronto).", "Trocas no grupo: identifica, grava na escala (com histórico e desfazer) e avisa no grupo.", "Sugestão de cobertura quando o plantão não é assumido (só quem está de folga, regra dos 2 plantões seguidos)."] },
   { v: "1.3", d: "13/12/2026", t: ["Garantia da pergunta de confirmação: se o app não perguntou até 8h, a Central coloca a mesma frase na fila."] },
@@ -2544,7 +2545,7 @@ function v14SincErros() {
   Object.keys(V14.erros).forEach(k => {
     const r = V14.erros[k]; if (r.estado !== "ABERTO" || ab[k]) return;
     r.estado = "RESOLVIDO"; r.resolvidoEm = agora;
-    r.como = /^nao-assumiu/.test(k) ? "Assumiu o plantão (localização em tempo real ou foto no grupo)." : /^canal/.test(k) ? "Canal do grupo voltou: chegou mensagem e o Responder foi reaberto; os envios pendentes saem sozinhos." : /^entrega/.test(k) ? "Entrega confirmada no grupo (ou reenviada pelo app)." : k === "monitor" ? "O celular monitor voltou a dar sinal." : /^encerrado/.test(k) ? "Confirmação registrada." : (r.passos.length ? r.passos[r.passos.length - 1].texto : "Voltou ao normal; a Central continuou vigiando e confirmou.");
+    r.como = /^nao-assumiu/.test(k) ? "Assumiu o plantão (localização em tempo real ou foto no grupo)." : /^canal/.test(k) ? "Canal do grupo voltou: chegou mensagem e o Responder foi reaberto; os envios pendentes saem sozinhos." : /^entrega/.test(k) ? "Entrega confirmada no grupo (ou reenviada pelo app)." : k === "monitor" ? "O celular monitor voltou a dar sinal." : /^encerrado/.test(k) ? "Confirmação registrada." : /^dono/.test(k) ? "Resolvido: escala preenchida, sinal de volta ou fechamento liberado." : (r.passos.length ? r.passos[r.passos.length - 1].texto : "Voltou ao normal; a Central continuou vigiando e confirmou.");
     delete V14.erros[k]; diario("CURA", "Resolvido em " + fmtT(agora - r.desde) + ": " + r.texto + " | " + r.como);
   });
   if (V14.lista.length > 200) V14.lista.length = 200;
@@ -2596,6 +2597,16 @@ async function v14Canais() {
     V14.canais.ult = ult;
   } catch (_) {}
 }
+// ---------- precisa de voce: o app (celular monitor) publica a cada ciclo de 15 min na linha ...0c03 ----------
+const DONO_ID = "00000000-0000-4000-8000-000000000c03";
+V14.dono = { itens: [], em: 0 };
+async function v14Dono() {
+  if (demo) { V14.dono = { itens: [], em: Date.now() }; return; }
+  try {
+    const r = await api("/rest/v1/central_comandos?select=dados,atualizado_ms&id=eq." + DONO_ID);
+    if (r && r[0]) { V14.dono.itens = (r[0].dados && r[0].dados.itens) || []; V14.dono.em = Number(r[0].atualizado_ms) || 0; }
+  } catch (_) {}
+}
 function v14CanalFresco() { return V14.canais.ok && Date.now() - V14.canais.em < 26 * 60000; }
 function v14CanalSilenciado(setor) { return !!(V14.canais.sil && V14.canais.sil.includes(setor)); }
 function v14CanalPronto(setor) { return v14CanalSilenciado(setor) || !!(V14.canais.prontos && V14.canais.prontos.includes(setor)); }
@@ -2621,6 +2632,19 @@ coletarAchados = function (agora) {
       });
     }
   } catch (e) { registrarErroJs("canais: " + (e && e.message)); }
+  return A;
+};
+
+// achados do "precisa de voce" (escala sem dono, sem sinal, fechamento retido); os de canal ja sao tratados acima
+const _ca16 = coletarAchados;
+coletarAchados = function (agora) {
+  const A = _ca16(agora);
+  try {
+    if (V14.dono && V14.dono.em && agora - V14.dono.em < 40 * 60000) {
+      const sc = t => String(t || "").charAt(0) + String(t || "").slice(1).toLowerCase();
+      (V14.dono.itens || []).filter(i => i && i.tipo !== "ENVIO").forEach(i => A.push({ chave: "dono|" + i.chave, niv: "atencao", fala: sc(i.titulo) + ". " + sc(i.detalhe), painel: i.titulo, acao: "" }));
+    }
+  } catch (e) { registrarErroJs("dono: " + (e && e.message)); }
   return A;
 };
 
@@ -3072,7 +3096,7 @@ vigiaCiclo = (function (orig) {
 })(vigiaCiclo);
 async function v14Ciclo() {
   if (!sessao && !demo) return; V14.cicloEm = Date.now();
-  await v14Colab(); await v14Canais(); v14TesteDiario();
+  await v14Colab(); await v14Canais(); await v14Dono(); v14TesteDiario();
   try { await v14TrocasCiclo(); v14AprenderApelidos(); } catch (e) { registrarErroJs("trocas: " + (e && e.message)); }
   if (vista === "plant") desenharPlant(); else if (V14_VISTAS[vista]) v14Desenhar(vista);
 }
