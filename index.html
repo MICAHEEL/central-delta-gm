@@ -1235,8 +1235,9 @@ async function tratar(original, rowId) {
   }
   if (/^(canais|testar canais|teste de canais|grupos prontos|situacao dos canais|como estao os canais)$/.test(t)) {
     await v14Canais();
-    const sets = plSetores(), semc = sets.filter(x => !v14CanalPronto(x.id)).map(x => String(x.nome).toUpperCase());
-    return { estado: "CONCLUIDO", resp: (sets.length - semc.length) + " de " + sets.length + " grupos prontos para receber a Central." + (semc.length ? " Sem canal: " + semc.join(", ") + ". Basta uma pessoa mandar uma mensagem no grupo para liberar." : " Todos prontos.") };
+    const todos = plSetores(), sets = todos.filter(x => !v14CanalSilenciado(x.id)), desl = todos.filter(x => v14CanalSilenciado(x.id)).map(x => String(x.nome).toUpperCase());
+    const semc = sets.filter(x => !v14CanalPronto(x.id)).map(x => String(x.nome).toUpperCase());
+    return { estado: "CONCLUIDO", resp: (sets.length - semc.length) + " de " + sets.length + " grupos prontos para receber a Central." + (semc.length ? " Sem canal: " + semc.join(", ") + ". Basta uma pessoa mandar uma mensagem no grupo para liberar." : " Todos prontos.") + (desl.length ? " Sem mensagem automática (desligado por você): " + desl.join(", ") + "." : "") };
   }
   // confirmacao / negacao: so quando a frase inteira e uma resposta curta
   if (toks.length <= 4 && toks.every(k => PAL_SIM.includes(k) || PAL_NAO.includes(k) || PAL_FILL.includes(k))) {
@@ -2479,6 +2480,7 @@ async function garantiaPergunta() {
     if (perguntados.has(p.chave) || naFila.has(p.chave) || Garantia.feitos.has(p.chave)) continue;
     // continuacao de turno (a mesma pessoa vem do plantao anterior do setor): ja esta la, nao pergunta
     if (todos.some(x => x.setor_id === p.setor_id && x.fim === p.ini && x.nome === p.escalado)) continue;
+    if (v14CanalSilenciado(p.setor_id)) { Garantia.feitos.add(p.chave); continue; }
     const f = frasePergunta(p, agora);
     try {
       await api("/rest/v1/central_envios", { metodo: "POST", cab: { Prefer: "return=minimal" }, corpo: { setor_id: p.setor_id, texto: f.texto, origem: "GARANTIA|" + p.chave, estado: "PENDENTE", tentativas: 0, criado_ms: agora, atualizado_ms: agora } });
@@ -2498,7 +2500,7 @@ const V14 = {
   atualiz: [], proc: new Set(), cursor: 0, curaHoje: 0, filtro: "TODOS", ini: Date.now(), cicloEm: 0, canalDia: "", salvarAprend: 0, ocupado: {}
 };
 const V14_VERSOES = [
-  { v: "1.5", d: "17/12/2026", t: ["Ordens do celular: reiniciar a Central, atualizar a Central e conferir canais (botões no app 2.0.54).", "Guardião do Windows: reabre a Central se o Edge fechar ou travar e inicia junto com o Windows.", "Tela principal sem vermelho de erro: selo azul \"A Central está resolvendo\", erros só na aba Erros e só depois de 5 minutos.", "Frases que não são comando (conversa captada pela voz) não viram erro."] },
+  { v: "1.5", d: "17/12/2026", t: ["Ordens do celular: reiniciar a Central, atualizar a Central e conferir canais (botões no app 2.0.54).", "Guardião do Windows: reabre a Central se o Edge fechar ou travar e inicia junto com o Windows.", "Tela principal sem vermelho de erro: selo azul \"A Central está resolvendo\", erros só na aba Erros e só depois de 5 minutos.", "Frases que não são comando (conversa captada pela voz) não viram erro.", "Grupos com mensagem automática desligada (Ajustes do app) não geram alerta de canal nem fila de envio."] },
   { v: "1.4", d: "13/12/2026", t: ["Visual novo, sempre ao vivo, com faixa do cérebro, diário e feed em tempo real.", "Abas Erros, Trocas, Canais, Aprendizado, Atualizações e Diário.", "Autocura: fila de envios destravada sozinha, reenvio quando o canal volta, mensagens velhas descartadas.", "Teste de canal de cada grupo (o celular monitor informa quais grupos têm o Responder pronto).", "Trocas no grupo: identifica, grava na escala (com histórico e desfazer) e avisa no grupo.", "Sugestão de cobertura quando o plantão não é assumido (só quem está de folga, regra dos 2 plantões seguidos)."] },
   { v: "1.3", d: "13/12/2026", t: ["Garantia da pergunta de confirmação: se o app não perguntou até 8h, a Central coloca a mesma frase na fila."] },
   { v: "1.2", d: "13/12/2026", t: ["Autocura: hora do servidor, cópia diária sem janela, recarga sozinha em falha."] },
@@ -2585,8 +2587,8 @@ const CANAIS_ID = "00000000-0000-4000-8000-000000000c02";
 async function v14Canais() {
   if (demo) { V14.canais = { prontos: ["hotmart", "sao_bento", "remo_betim", "remo_sete_lagoas", "cidade_jardim", "afonso_pena", "bareto", "bernardo_monteiro"], em: Date.now() - 240000, ult: {}, ok: true }; return; }
   try {
-    const r = await api("/rest/v1/central_comandos?select=resposta,atualizado_ms&id=eq." + CANAIS_ID);
-    if (r && r[0]) { V14.canais.prontos = String(r[0].resposta || "").split(",").filter(Boolean); V14.canais.em = Number(r[0].atualizado_ms) || 0; V14.canais.ok = true; }
+    const r = await api("/rest/v1/central_comandos?select=resposta,atualizado_ms,dados&id=eq." + CANAIS_ID);
+    if (r && r[0]) { V14.canais.prontos = String(r[0].resposta || "").split(",").filter(Boolean); V14.canais.sil = (r[0].dados && r[0].dados.silenciados) || []; V14.canais.em = Number(r[0].atualizado_ms) || 0; V14.canais.ok = true; }
     else { V14.canais.ok = false; }
     const de = Date.now() - 36 * 3600000;
     const ms = await api("/rest/v1/dados?select=alterado_ms,s:conteudo-%3E%3Esetor_id,n:conteudo-%3E%3Enome&tabela=eq.msg&alterado_ms=gt." + de + "&conteudo-%3E%3Etipo=not.in.(ENVIADO,ENTREGA)&order=alterado_ms.desc&limit=1500");
@@ -2595,12 +2597,13 @@ async function v14Canais() {
   } catch (_) {}
 }
 function v14CanalFresco() { return V14.canais.ok && Date.now() - V14.canais.em < 26 * 60000; }
-function v14CanalPronto(setor) { return !!(V14.canais.prontos && V14.canais.prontos.includes(setor)); }
+function v14CanalSilenciado(setor) { return !!(V14.canais.sil && V14.canais.sil.includes(setor)); }
+function v14CanalPronto(setor) { return v14CanalSilenciado(setor) || !!(V14.canais.prontos && V14.canais.prontos.includes(setor)); }
 function v14TesteDiario() {
   const b = brt(), dia = numData(Date.now());
   if (b.h < 6 || V14.canalDia === dia || !v14CanalFresco()) return;
   V14.canalDia = dia; v14Guardar("canaldia", dia);
-  const sets = plSetores(), semc = sets.filter(s => !v14CanalPronto(s.id)).map(s => String(s.nome).toUpperCase());
+  const sets = plSetores().filter(s => !v14CanalSilenciado(s.id)), semc = sets.filter(s => !v14CanalPronto(s.id)).map(s => String(s.nome).toUpperCase());
   diario("CANAL", "Teste diário de canais: " + (sets.length - semc.length) + " de " + sets.length + " grupos prontos para receber a Central" + (semc.length ? ". Sem canal: " + semc.join(", ") + ". Basta uma pessoa mandar uma mensagem no grupo." : "."), semc.length ? "aviso" : "info");
 }
 // achados extras para o vigia: aviso antecipado de grupo sem canal
@@ -2637,7 +2640,7 @@ async function v14CurarFila() {
       } else if (x.estado === "PENDENTE" && agora - Number(x.criado_ms) > 3 * 3600000) {
         await api("/rest/v1/central_envios?id=eq." + x.id + "&estado=eq.PENDENTE", { metodo: "PATCH", cab: { Prefer: "return=minimal" }, corpo: { estado: "FALHOU", resultado: "EXPIRADO: ficou mais de 3 h na fila e perdeu o sentido", atualizado_ms: agora } });
         diario("CURA", "Mensagem velha descartada da fila (" + nomeSetor(x.setor_id) + ", " + fmtT(agora - Number(x.criado_ms)) + " parada) para não sair fora de hora.", "aviso"); x.estado = "FALHOU";
-      } else if (x.estado === "FALHOU" && agora - Number(x.criado_ms) < 2 * 3600000 && !/EXPIRADO|REENFILEIRADO/.test(x.resultado || "") && v14CanalFresco() && v14CanalPronto(x.setor_id)) {
+      } else if (x.estado === "FALHOU" && agora - Number(x.criado_ms) < 2 * 3600000 && !/EXPIRADO|REENFILEIRADO/.test(x.resultado || "") && v14CanalFresco() && v14CanalPronto(x.setor_id) && !v14CanalSilenciado(x.setor_id)) {
         await api("/rest/v1/central_envios?id=eq." + x.id + "&estado=eq.FALHOU", { metodo: "PATCH", cab: { Prefer: "return=minimal" }, corpo: { estado: "PENDENTE", tentativas: 0, resultado: "REENFILEIRADO PELA CENTRAL: o canal do grupo voltou", atualizado_ms: agora } });
         diario("CURA", "Envio que tinha falhado para " + nomeSetor(x.setor_id) + " foi recolocado na fila porque o canal do grupo voltou."); x.estado = "PENDENTE";
       }
@@ -2793,7 +2796,7 @@ async function v14Aplicar(rec, manual) {
     await api("/rest/v1/rpc/enviar_dados", { metodo: "POST", corpo: { p_lista: lista, p_autor: "CENTRAL" } });
     for (const f of frescas) { const ver = await api("/rest/v1/dados?select=conteudo&tabela=eq.escala&chave=eq." + encodeURIComponent(f.chave)); if (!ver || !ver[0] || nrm(ver[0].conteudo.escalado) !== rec.novo) throw new Error("a escala não aceitou a troca (alguém alterou ao mesmo tempo)"); }
     const texto = v14FraseTroca(rec, frescas);
-    try { await api("/rest/v1/central_envios", { metodo: "POST", cab: { Prefer: "return=minimal" }, corpo: { setor_id: rec.setor_id, texto, origem: "TROCA|" + String(rec.chave).slice(0, 80), estado: "PENDENTE", tentativas: 0, criado_ms: agora, atualizado_ms: agora } }); } catch (e) { registrarErroJs("troca aviso: " + (e && e.message)); }
+    if (!v14CanalSilenciado(rec.setor_id)) try { await api("/rest/v1/central_envios", { metodo: "POST", cab: { Prefer: "return=minimal" }, corpo: { setor_id: rec.setor_id, texto, origem: "TROCA|" + String(rec.chave).slice(0, 80), estado: "PENDENTE", tentativas: 0, criado_ms: agora, atualizado_ms: agora } }); } catch (e) { registrarErroJs("troca aviso: " + (e && e.message)); }
     if (manual) { V14.aprend.promovidos[rec.padrao] = (V14.aprend.promovidos[rec.padrao] || 0) + 1; v14Promocao(rec.padrao); }
     V14.aprend.padroes[rec.padrao] = (V14.aprend.padroes[rec.padrao] || 0) + 1;
     diario("TROCA", rec.novo + " assume no lugar de " + rec.ausente + " em " + nomeSetor(rec.setor_id) + " (" + rec.datas.map(diaTxt).join(", ") + "), informado por " + (rec.remetente || "?") + ". Escala atualizada e aviso na fila do grupo.");
