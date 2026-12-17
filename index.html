@@ -245,6 +245,16 @@
   .v14kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:16px; }
   .v14k { background:var(--cartao); border:1px solid var(--linha); border-radius:18px; padding:14px 16px; } .v14k b { display:block; font-size:30px; line-height:1.1; font-variant-numeric:tabular-nums; } .v14k span { color:var(--cinza); font-size:12px; }
   .v14ver { padding:8px 0; border-bottom:1px solid var(--linha); } .v14ver b { display:block; margin-bottom:3px; }
+  /* 1.5: erro nao fica vermelho na tela principal; vai para a aba Erros */
+  #vivoBarra .vb-est.alerta { background:rgba(111,168,255,.16); color:var(--azul); animation:none; }
+  #vivoBarra .vb-i.alerta { color:var(--amarelo); }
+  #vivoBarra .pulso.off { background:var(--amarelo); }
+  #plRaiz .v14hero.grave { background:linear-gradient(120deg,rgba(111,168,255,.20),rgba(111,168,255,.02) 60%),var(--cartao); }
+  #plRaiz .v14ac.critico { border-left-color:var(--azul); }
+  #plRaiz .v14chip.alerta, #plRaiz .v14chip.critico { background:rgba(111,168,255,.18); color:var(--azul); }
+  #v14Feed .v14ev .k.erro { background:var(--campo); color:var(--cinza); }
+  #v14Feed .v14ev.erro .x { color:inherit; }
+  #menu .nav .bdg { background:var(--azul); }
 </style>
 </head>
 <body>
@@ -1217,6 +1227,17 @@ async function tratar(original, rowId) {
   const toks = t.split(" ");
 
   if (t === "central") return { estado: "CONCLUIDO", resp: "Estou ouvindo. Pode falar." };
+  // ordens de manutencao (Central 1.5): reiniciar/atualizar a propria Central e conferir canais
+  if (/^(reinici\w*|recarreg\w*|atualiz\w*) (?:a |esta |essa )?(?:central|pagina(?: da central)?|tela(?: da central)?|sistema)$/.test(t)) {
+    if (!demo) setTimeout(() => location.reload(), 8000);
+    try { diario("ORDEM", "Ordem recebida do celular: reiniciar a Central.", "aviso"); } catch (_) {}
+    return { estado: "CONCLUIDO", resp: "Reiniciando a Central agora. Em cerca de dez segundos estou de volta." };
+  }
+  if (/^(canais|testar canais|teste de canais|grupos prontos|situacao dos canais|como estao os canais)$/.test(t)) {
+    await v14Canais();
+    const sets = plSetores(), semc = sets.filter(x => !v14CanalPronto(x.id)).map(x => String(x.nome).toUpperCase());
+    return { estado: "CONCLUIDO", resp: (sets.length - semc.length) + " de " + sets.length + " grupos prontos para receber a Central." + (semc.length ? " Sem canal: " + semc.join(", ") + ". Basta uma pessoa mandar uma mensagem no grupo para liberar." : " Todos prontos.") };
+  }
   // confirmacao / negacao: so quando a frase inteira e uma resposta curta
   if (toks.length <= 4 && toks.every(k => PAL_SIM.includes(k) || PAL_NAO.includes(k) || PAL_FILL.includes(k))) {
     const sim = toks.some(k => PAL_SIM.includes(k)), nao = toks.some(k => PAL_NAO.includes(k));
@@ -1298,7 +1319,7 @@ async function tratar(original, rowId) {
     }
   }
   Voz.desconhecidos++;
-  return { estado: "ERRO", resp: "Não entendi “" + original.slice(0, 120) + "”. Anotei para aprender. Diga ajuda para ver exemplos.", dados: { desconhecido: true } };
+  return { estado: "CONCLUIDO", resp: "Não entendi “" + original.slice(0, 120) + "”. Anotei para aprender. Diga ajuda para ver exemplos.", dados: { desconhecido: true } };
 }
 
 
@@ -1592,7 +1613,7 @@ async function comandoLocal(texto, origem) {
   falar(r.resp);
   registrarLog(origem || "pc", tx, r.estado, r.resp + "  [" + Math.round(performance.now() - t0) + " ms]");
   fecharLinha(r);
-  if (!demo && r.dados && r.dados.desconhecido) { try { const a = Date.now(); await api("/rest/v1/central_comandos", { metodo: "POST", cab: { Prefer: "return=minimal" }, corpo: { origem: "pc", texto: tx.slice(0, 480), estado: "ERRO", resposta: r.resp.slice(0, 3900), dados: r.dados, criado_ms: a, atualizado_ms: a } }); } catch (_) {} }
+  if (!demo && r.dados && r.dados.desconhecido) { try { const a = Date.now(); await api("/rest/v1/central_comandos", { metodo: "POST", cab: { Prefer: "return=minimal" }, corpo: { origem: "pc", texto: tx.slice(0, 480), estado: "CONCLUIDO", resposta: r.resp.slice(0, 3900), dados: r.dados, criado_ms: a, atualizado_ms: a } }); } catch (_) {} }
 }
 function ouvirNoPc() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1687,7 +1708,7 @@ $("vzTexto").addEventListener("keydown", e => { if (e.key === "Enter") enviarVz(
 // DELTA PRO 1.0 (13/12/2026): painel de PLANTOES igual ao do celular, cerebro de conversa, blindagem e rotina diaria.
 // Tudo gratuito: regras + busca aproximada no proprio navegador. Nada aqui paga servico nem envia mensagem sozinho.
 // =====================================================================
-const VERSAO_CENTRAL = "DELTA PRO 1.4";
+const VERSAO_CENTRAL = "DELTA PRO 1.5";
 const NOVIDADES = [
   "Cérebro 1.4: visual novo ao vivo, abas de erros, trocas, canais, aprendizado, atualizações e diário; trocas informadas no grupo são gravadas na escala e avisadas.",
   "Garantia: se o app não tiver perguntado, até as 8h, se o plantão de hoje está confirmado, eu coloco a mesma pergunta na fila e o celular manda no grupo.",
@@ -1810,7 +1831,7 @@ function desenharPlantAntigo() {
   const agora = Date.now();
   if (!Plant.cargaMs) { raiz.appendChild(el("div", "vazio", Plant.erro || "Carregando plantões...")); return; }
   const sets = plSetores(), its = plItens();
-  if (Plant.erro) { const e = el("div", "erro", Plant.erro + " Mostrando o último que consegui ler."); raiz.appendChild(e); }
+  if (Plant.erro) raiz.appendChild(el("div", "ajuda", "Conferindo a leitura mais recente. Mostrando o último dado confirmado."));
   const linhas = sets.map(st => ({ st, a: plAgora(st.id, agora), p: plProximo(st.id, agora) }));
   const emp = linhas.filter(x => x.a), conf = emp.filter(x => x.a.confirmado), sem = emp.length - conf.length, pend = plPend(agora);
   const hoje = numData(agora), deHoje = its.filter(x => x.data === hoje && sets.some(s => s.id === x.setor_id));
@@ -1819,10 +1840,10 @@ function desenharPlantAntigo() {
   kpiPl(k, sem, "sem confirmação", sem ? "var(--vermelho)" : null); kpiPl(k, pend.length, "encerrados sem confirmação (7 dias)", pend.length ? "var(--amarelo)" : null);
   kpiPl(k, deHoje.filter(x => x.confirmado).length + " de " + deHoje.length, "plantões de hoje confirmados");
   raiz.appendChild(k);
-  const vg = Object.values(Vigia.achados).sort((a, b) => NIV[b.niv] - NIV[a.niv]);
+  const vg = achadosVisiveis().sort((a, b) => NIV[b.niv] - NIV[a.niv]);
   if (vg.length) {
     const cv = cartaoPl("EM ACOMPANHAMENTO AGORA (" + vg.length + ")"); cv.style.marginTop = "0"; cv.style.marginBottom = "16px";
-    cv.appendChild(tabelaPl(["Nível", "O quê", "Desde"], vg.slice(0, 12).map(x => [x.niv === "critico" ? "GRAVE" : x.niv === "atencao" ? "ATENÇÃO" : "INFO", x.painel, hhmm(x.primeira)])));
+    cv.appendChild(tabelaPl(["Nível", "O quê", "Desde"], vg.slice(0, 12).map(x => [x.niv === "critico" ? "PRIORIDADE" : x.niv === "atencao" ? "ATENÇÃO" : "INFO", x.painel, hhmm(x.primeira)])));
     raiz.appendChild(cv);
   }
   const g = el("div", "pl-grid");
@@ -1856,7 +1877,7 @@ function desenharPlantAntigo() {
   const cs = cartaoPl("SISTEMA"), ok = Plant.env.filter(x => !/N[ÃA]O (FOI )?ENVIADO/i.test(x.conteudo.resultado || "")).length;
   const sl = (rot, val, cor) => { const d = el("div", "", ""); d.style.margin = "4px 0"; d.appendChild(el("b", "", rot + ": ")); const s = el("span", "", val); if (cor) s.style.color = cor; d.appendChild(s); cs.appendChild(d); };
   const monOkRec = Plant.monOk && Plant.monMs && agora - Plant.monMs < 20 * 60000;
-  sl("Celular do monitor", !Plant.monOk ? "não consegui ler" : (Plant.monMs ? "sinal há " + fmtT(agora - Plant.monMs) : "sem sinal"), monOkRec ? "var(--verde)" : "var(--vermelho)");
+  sl("Celular do monitor", !Plant.monOk ? "não consegui ler" : (Plant.monMs ? "sinal há " + fmtT(agora - Plant.monMs) : "sem sinal"), monOkRec ? "var(--verde)" : "var(--amarelo)");
   sl("Aplicativo publicado", Plant.versao ? Plant.versao.nome : "não consegui ler");
   sl("Mensagens da Central DF nos grupos (6 h)", ok + " disparada(s), " + (Plant.env.length - ok) + " que não saíram", Plant.env.length - ok ? "var(--amarelo)" : null);
   { const conf = Plant.ent.filter(x => /CONFIRMADA NO GRUPO/i.test(x.conteudo.resultado || "")).length, nao = Plant.ent.filter(x => /N[ÃA]O CONFIRMADA/i.test(x.conteudo.resultado || "")).length;
@@ -2152,6 +2173,10 @@ $("plAtualizar").onclick = () => { carregarPlant(true).then(desenharPlant); };
 // =====================================================================
 const Vigia = { achados: {}, conhecidos: new Set(), primeira: true, ciclo: 0, ultimoCiclo: 0, falas: [], acoes: [], confVistas: new Set(), ultimoTexto: "" };
 const NIV = { critico: 3, atencao: 2, info: 1 };
+const CARENCIA_MS = 5 * 60000;
+function ehSistema(k) { return /^(monitor|canal\||entrega\||var\|)/.test(String(k)); }
+function achadoVisivel(a) { return !ehSistema(a.chave) || (Date.now() - (a.primeira || 0) >= CARENCIA_MS); }
+function achadosVisiveis() { return Object.values(Vigia.achados).filter(achadoVisivel); }
 function idMsg(t) { const m = /DF-\d{6}-\d{4}-[A-Z0-9]+-[A-Z0-9]+/.exec(String(t || "")); return m ? m[0] : null; }
 function sNome(id) { return nomeSetor(id); }
 function tituloMsg(t) {
@@ -2255,8 +2280,8 @@ async function vigiaCiclo() {
   const atual = {}; achados.forEach(a => { atual[a.chave] = a; });
   achados.forEach(a => {
     const ant = Vigia.achados[a.chave];
-    if (!ant) { novos.push(a); Vigia.achados[a.chave] = { chave: a.chave, primeira: agora, ultimaFala: 0, niv: a.niv, painel: a.painel, fala: a.fala }; }
-    else { ant.painel = a.painel; ant.fala = a.fala; if (a.niv === "critico" && agora - ant.ultimaFala > 60 * 60000 && ant.ultimaFala) repetir.push(a); }
+    if (!ant) { if (!ehSistema(a.chave)) novos.push(a); Vigia.achados[a.chave] = { chave: a.chave, primeira: agora, ultimaFala: 0, niv: a.niv, painel: a.painel, fala: a.fala }; }
+    else { ant.painel = a.painel; ant.fala = a.fala; if (ehSistema(a.chave) && !ant.avisado && agora - ant.primeira >= CARENCIA_MS) { ant.avisado = true; novos.push(a); } else if (a.niv === "critico" && agora - ant.ultimaFala > 60 * 60000 && ant.ultimaFala) repetir.push(a); }
   });
   Object.keys(Vigia.achados).forEach(k => {
     if (!atual[k]) { const ant = Vigia.achados[k]; if (ant.ultimaFala && NIV[ant.niv] >= 2) resolvidos.push(ant); delete Vigia.achados[k]; }
@@ -2473,6 +2498,7 @@ const V14 = {
   atualiz: [], proc: new Set(), cursor: 0, curaHoje: 0, filtro: "TODOS", ini: Date.now(), cicloEm: 0, canalDia: "", salvarAprend: 0, ocupado: {}
 };
 const V14_VERSOES = [
+  { v: "1.5", d: "17/12/2026", t: ["Ordens do celular: reiniciar a Central, atualizar a Central e conferir canais (botões no app 2.0.54).", "Guardião do Windows: reabre a Central se o Edge fechar ou travar e inicia junto com o Windows.", "Tela principal sem vermelho de erro: selo azul \"A Central está resolvendo\", erros só na aba Erros e só depois de 5 minutos.", "Frases que não são comando (conversa captada pela voz) não viram erro."] },
   { v: "1.4", d: "13/12/2026", t: ["Visual novo, sempre ao vivo, com faixa do cérebro, diário e feed em tempo real.", "Abas Erros, Trocas, Canais, Aprendizado, Atualizações e Diário.", "Autocura: fila de envios destravada sozinha, reenvio quando o canal volta, mensagens velhas descartadas.", "Teste de canal de cada grupo (o celular monitor informa quais grupos têm o Responder pronto).", "Trocas no grupo: identifica, grava na escala (com histórico e desfazer) e avisa no grupo.", "Sugestão de cobertura quando o plantão não é assumido (só quem está de folga, regra dos 2 plantões seguidos)."] },
   { v: "1.3", d: "13/12/2026", t: ["Garantia da pergunta de confirmação: se o app não perguntou até 8h, a Central coloca a mesma frase na fila."] },
   { v: "1.2", d: "13/12/2026", t: ["Autocura: hora do servidor, cópia diária sem janela, recarga sozinha em falha."] },
@@ -2499,7 +2525,7 @@ function diario(tipo, texto, nivel) {
 const _rl14 = registrarLog;
 registrarLog = function (origem, texto, estado, resp) {
   _rl14(origem, texto, estado, resp);
-  try { if (origem === "auto" && texto === "Vigia") return; diario(estado === "ERRO" ? "ERRO" : "SISTEMA", (texto || "") + (resp ? ": " + resp : ""), estado === "ERRO" ? "erro" : "info"); } catch (_) {}
+  try { if (origem === "auto" && texto === "Vigia") return; if (/Anotei para aprender/.test(resp || "")) { diario("APRENDIZADO", "Ouvi uma frase que não é comando: " + String(texto || "").slice(0, 80), "info"); return; } diario(estado === "ERRO" ? "ERRO" : "SISTEMA", (texto || "") + (resp ? ": " + resp : ""), estado === "ERRO" ? "erro" : "info"); } catch (_) {}
 };
 
 // ---------- erros: abertos saem da tela principal e vao para a aba Erros quando resolvem ----------
@@ -2507,6 +2533,7 @@ function v14SincErros() {
   const agora = Date.now(), ab = Vigia.achados;
   Object.keys(ab).forEach(k => {
     if (NIV[ab[k].niv] < 2 && !/^canal/.test(k)) return;
+    if (!achadoVisivel(ab[k])) return;
     if (!V14.erros[k]) {
       const r = { chave: k, niv: ab[k].niv, texto: ab[k].painel, desde: ab[k].primeira || agora, estado: "ABERTO", passos: [], resolvidoEm: 0, como: "" };
       V14.erros[k] = r; V14.lista.unshift(r); diario("ERRO", "Novo: " + r.texto, "erro");
@@ -2870,7 +2897,7 @@ function v14Linha(pai, e) {
   return d;
 }
 function v14Feed() {
-  const f = $("v14Feed"); if (f) { f.textContent = ""; V14.diario.slice(0, 16).forEach(e => v14Linha(f, e)); }
+  const f = $("v14Feed"); if (f) { f.textContent = ""; V14.diario.filter(e => e.tipo !== "ERRO").slice(0, 16).forEach(e => v14Linha(f, e)); }
   if (vista === "diario") v14DesDiario();
   setTimeout(() => V14.diario.slice(0, 16).forEach(e => { e.novo = false; }), 1500);
 }
@@ -2879,11 +2906,11 @@ function v14Feed() {
 function v14Tick() {
   const b = $("vivoBarra"); if (!b) return;
   const agora = Date.now(), t = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(agora));
-  const ab = Object.keys(V14.erros).length, ult = V14.diario[0];
+  const ab = Object.keys(V14.erros).length, ult = V14.diario.find(x => x.tipo !== "ERRO");
   const prox = Vigia.ultimoCiclo ? Math.max(0, 120000 - (agora - Vigia.ultimoCiclo)) : 0;
   const mon = Plant.monOk && Plant.monMs && agora - Plant.monMs < 20 * 60000;
   const set = (id, txt, cls) => { const e = $(id); if (e) { if (e.textContent !== txt) e.textContent = txt; if (cls !== undefined) e.className = cls; } };
-  set("vbRel", t); set("vbEstado", ab ? ab + (ab === 1 ? " PONTO EM ACOMPANHAMENTO" : " PONTOS EM ACOMPANHAMENTO") : "TUDO EM ORDEM", "vb-est " + (ab ? "alerta" : "ok"));
+  set("vbRel", t); set("vbEstado", ab ? "A CENTRAL ESTÁ RESOLVENDO (" + ab + ")" : "TUDO EM ORDEM", "vb-est " + (ab ? "alerta" : "ok"));
   set("vbMon", mon ? "Celular monitor: sinal há " + fmtT(agora - Plant.monMs) : (Plant.monOk ? "Celular monitor: sem sinal" : "Celular monitor: lendo..."), "vb-i " + (mon ? "ok" : "alerta"));
   set("vbCanais", v14CanalFresco() ? "Grupos prontos: " + (V14.canais.prontos || []).length + "/" + plSetores().length : "Grupos prontos: aguardando monitor", "vb-i");
   set("vbCiclo", "Próxima varredura em " + Math.ceil(prox / 1000) + "s", "vb-i");
@@ -2900,17 +2927,17 @@ function desenharPlant() {
   const agora = Date.now();
   if (!Plant.cargaMs) { raiz.appendChild(el("div", "vazio", Plant.erro || "Carregando plantões...")); return; }
   const sets = plSetores(), its = plItens();
-  if (Plant.erro) raiz.appendChild(el("div", "erro", Plant.erro + " Mostrando o último que consegui ler."));
+  if (Plant.erro) raiz.appendChild(el("div", "ajuda", "Conferindo a leitura mais recente. Mostrando o último dado confirmado."));
   const linhas = sets.map(st => ({ st, a: plAgora(st.id, agora), p: plProximo(st.id, agora) }));
   const emp = linhas.filter(x => x.a), conf = emp.filter(x => x.a.confirmado), sem = emp.length - conf.length, pend = plPend(agora);
   const hoje = numData(agora), deHoje = its.filter(x => x.data === hoje && sets.some(s => s.id === x.setor_id));
-  const abertos = Object.values(Vigia.achados).sort((a, b) => NIV[b.niv] - NIV[a.niv]);
+  const abertos = achadosVisiveis().sort((a, b) => NIV[b.niv] - NIV[a.niv]);
   const trocasHoje = V14.trocas.filter(t => t.estado === "APLICADA" && t.aplicadaEm && numData(t.aplicadaEm) === hoje).length;
   const resolvidasHoje = V14.lista.filter(e => e.estado === "RESOLVIDO" && numData(e.resolvidoEm) === hoje).length;
 
   const hero = v14El(raiz, "div", "v14hero " + (abertos.some(a => a.niv === "critico") ? "grave" : abertos.length ? "atencao" : "ok"));
   const hl = v14El(hero, "div", "hl");
-  v14El(hl, "div", "hs", abertos.length ? abertos.length + (abertos.length === 1 ? " ponto em acompanhamento" : " pontos em acompanhamento") : "Tudo em ordem");
+  v14El(hl, "div", "hs", abertos.length ? "A Central está resolvendo (" + abertos.length + ")" : "Tudo em ordem");
   v14El(hl, "div", "hd", abertos.length ? "A Central já está resolvendo. O que ela não resolve sozinha aparece aqui com a causa e o que falta." : "Todos os setores, grupos, celular monitor e sistema vigiados agora.");
   const nums = v14El(hero, "div", "hn");
   const num = (n, r, cor) => { const d = v14El(nums, "div", "n1"); const b = v14El(d, "b", "", String(n)); if (cor) b.style.color = cor; v14El(d, "span", "", r); };
@@ -2923,7 +2950,7 @@ function desenharPlant() {
     const cv = v14El(esq, "div", "v14card"); v14El(cv, "h3", "", "EM ACOMPANHAMENTO AGORA");
     abertos.slice(0, 8).forEach(x => {
       const r = V14.erros[x.chave], d = v14El(cv, "div", "v14ac " + x.niv); const top = v14El(d, "div", "top");
-      v14Chip(top, x.niv === "critico" ? "GRAVE" : "ATENÇÃO", x.niv); v14El(top, "span", "tx", x.painel); v14El(top, "span", "h", "há " + fmtT(agora - x.primeira));
+      v14Chip(top, x.niv === "critico" ? "PRIORIDADE" : "ATENÇÃO", x.niv); v14El(top, "span", "tx", x.painel); v14El(top, "span", "h", "há " + fmtT(agora - x.primeira));
       if (r && r.passos.length) { const ps = v14El(d, "div", "passos"); r.passos.slice(-3).forEach(p => v14El(ps, "div", "passo", "Central: " + p.texto)); }
     });
   }
@@ -2952,7 +2979,7 @@ function desenharPlant() {
   const cs = v14El(esq, "div", "v14card"); v14El(cs, "h3", "", "SISTEMA");
   const sl = (rot, val, cor) => { const d = v14El(cs, "div", "sl"); v14El(d, "b", "", rot + ": "); const s = v14El(d, "span", "", val); if (cor) s.style.color = cor; };
   const monOkRec = Plant.monOk && Plant.monMs && agora - Plant.monMs < 20 * 60000;
-  sl("Celular do monitor", !Plant.monOk ? "não consegui ler" : (Plant.monMs ? "sinal há " + fmtT(agora - Plant.monMs) : "sem sinal"), monOkRec ? "var(--verde)" : "var(--vermelho)");
+  sl("Celular do monitor", !Plant.monOk ? "não consegui ler" : (Plant.monMs ? "sinal há " + fmtT(agora - Plant.monMs) : "sem sinal"), monOkRec ? "var(--verde)" : "var(--amarelo)");
   sl("Aplicativo publicado", Plant.versao ? Plant.versao.nome : "não consegui ler");
   sl("Fila de envios (12 h)", V14.fila.env + " enviada(s), " + V14.fila.pend + " na fila, " + V14.fila.falhou + " que não saíram", V14.fila.falhou ? "var(--amarelo)" : null);
   { const cf = Plant.ent.filter(x => /CONFIRMADA NO GRUPO/i.test(x.conteudo.resultado || "")).length, nao = Plant.ent.filter(x => /N[ÃA]O CONFIRMADA/i.test(x.conteudo.resultado || "")).length; sl("Entrega comprovada no grupo (6 h)", Plant.ent.length ? cf + " confirmada(s), " + nao + " sem confirmação" : "aguardando o app", nao ? "var(--amarelo)" : null); }
@@ -2973,7 +3000,7 @@ function v14DesErros() {
   const medio = res.length ? res.reduce((s, e) => s + (e.resolvidoEm - e.desde), 0) / res.length : 0; kp(res.length ? fmtT(medio) : "-", "tempo médio até resolver");
   const c1 = v14El(r, "div", "v14card"); v14El(c1, "h3", "", "ABERTOS (A CENTRAL ESTÁ TRATANDO)");
   if (!abertos.length) v14El(c1, "div", "ajuda", "Nenhum erro aberto.");
-  abertos.forEach(e => { const d = v14El(c1, "div", "v14ac " + e.niv); const top = v14El(d, "div", "top"); v14Chip(top, e.niv === "critico" ? "GRAVE" : "ATENÇÃO", e.niv); v14El(top, "span", "tx", e.texto); v14El(top, "span", "h", "há " + fmtT(agora - e.desde)); const ps = v14El(d, "div", "passos"); e.passos.forEach(p => v14El(ps, "div", "passo", hhmm(p.em) + "  " + p.texto)); if (!e.passos.length) v14El(ps, "div", "passo", "Analisando causa..."); });
+  abertos.forEach(e => { const d = v14El(c1, "div", "v14ac " + e.niv); const top = v14El(d, "div", "top"); v14Chip(top, e.niv === "critico" ? "PRIORIDADE" : "ATENÇÃO", e.niv); v14El(top, "span", "tx", e.texto); v14El(top, "span", "h", "há " + fmtT(agora - e.desde)); const ps = v14El(d, "div", "passos"); e.passos.forEach(p => v14El(ps, "div", "passo", hhmm(p.em) + "  " + p.texto)); if (!e.passos.length) v14El(ps, "div", "passo", "Analisando causa..."); });
   const c2 = v14El(r, "div", "v14card"); v14El(c2, "h3", "", "RESOLVIDOS");
   if (!res.length) v14El(c2, "div", "ajuda", "Ainda não há erros resolvidos neste computador.");
   else c2.appendChild(tabelaPl(["Quando", "Problema", "Duração", "Como foi resolvido"], res.slice(0, 60).map(e => [v14HojeTxt(e.resolvidoEm), e.texto, fmtT(e.resolvidoEm - e.desde), e.como])));
