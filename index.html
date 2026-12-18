@@ -284,7 +284,6 @@
   <aside id="menu">
     <div class="marca"><div class="logo">DF</div><div><b>DELTA FORCE</b><small>CENTRAL</small></div></div>
     <button class="nav ativo" id="navPlant"><i>&#9632;</i> Plantões</button>
-    <button class="nav" id="navErros"><i>&#9888;</i> Erros <b class="bdg" id="bdgErros"></b></button>
     <button class="nav" id="navTrocas"><i>&#8646;</i> Trocas <b class="bdg" id="bdgTrocas"></b></button>
     <button class="nav" id="navCanais"><i>&#8982;</i> Canais</button>
     <button class="nav" id="navAprend"><i>&#9672;</i> Aprendizado</button>
@@ -309,7 +308,6 @@
       <div class="topo"><h1>Plantões agora</h1><button class="sec" id="plAtualizar">ATUALIZAR</button></div>
       <div id="plRaiz"></div>
     </section>
-    <section id="vistaErros" style="display:none"><div class="topo"><h1>Erros</h1></div><div id="erRaiz"></div></section>
     <section id="vistaTrocas" style="display:none"><div class="topo"><h1>Trocas de plantão</h1></div><div id="trRaiz"></div></section>
     <section id="vistaCanais" style="display:none"><div class="topo"><h1>Canais dos grupos</h1></div><div id="caRaiz"></div></section>
     <section id="vistaAprend" style="display:none"><div class="topo"><h1>Aprendizado</h1></div><div id="apRaiz"></div></section>
@@ -1709,7 +1707,7 @@ $("vzTexto").addEventListener("keydown", e => { if (e.key === "Enter") enviarVz(
 // DELTA PRO 1.0 (13/12/2026): painel de PLANTOES igual ao do celular, cerebro de conversa, blindagem e rotina diaria.
 // Tudo gratuito: regras + busca aproximada no proprio navegador. Nada aqui paga servico nem envia mensagem sozinho.
 // =====================================================================
-const VERSAO_CENTRAL = "DELTA PRO 1.6";
+const VERSAO_CENTRAL = "DELTA PRO 1.7";
 const NOVIDADES = [
   "Cérebro 1.4: visual novo ao vivo, abas de erros, trocas, canais, aprendizado, atualizações e diário; trocas informadas no grupo são gravadas na escala e avisadas.",
   "Garantia: se o app não tiver perguntado, até as 8h, se o plantão de hoje está confirmado, eu coloco a mesma pergunta na fila e o celular manda no grupo.",
@@ -2500,6 +2498,7 @@ const V14 = {
   atualiz: [], proc: new Set(), cursor: 0, curaHoje: 0, filtro: "TODOS", ini: Date.now(), cicloEm: 0, canalDia: "", salvarAprend: 0, ocupado: {}
 };
 const V14_VERSOES = [
+  { v: "1.7", d: "18/12/2026", t: ["Trocas de plantão lidas por vários sinais (frase, quem escreveu, escala, dia, hora e setor), sem depender de uma palavra: \"confirmando\", \"Sr\", apelidos e mensagens repetidas passam a ser entendidos.", "Nenhuma troca fica em dúvida: ou entra na escala, ou o plantão vale pela prova no grupo (foto, localização em tempo real, mensagens) e a troca fica anotada.", "Aba Erros removida: o que aparece já é tratado na hora, some da tela quando resolve e o registro fica no Diário."] },
   { v: "1.6", d: "17/12/2026", t: ["Precisa de você: a Central lê o que o app confere (escala sem dono, sem sinal de quem está de plantão, fechamento retido por pendência) e fala uma vez, sem vermelho na tela.", "Sem sinal nunca é tratado como falta: só indica o tempo desde o último registro.", "O app avisa o seu celular quando a Central do notebook fica 10 minutos sem sinal, de hora em hora, e quando ela volta."] },
   { v: "1.5", d: "17/12/2026", t: ["Ordens do celular: reiniciar a Central, atualizar a Central e conferir canais (botões no app 2.0.54).", "Guardião do Windows: reabre a Central se o Edge fechar ou travar e inicia junto com o Windows.", "Tela principal sem vermelho de erro: selo azul \"A Central está resolvendo\", erros só na aba Erros e só depois de 5 minutos.", "Frases que não são comando (conversa captada pela voz) não viram erro.", "Grupos com mensagem automática desligada (Ajustes do app) não geram alerta de canal nem fila de envio."] },
   { v: "1.4", d: "13/12/2026", t: ["Visual novo, sempre ao vivo, com faixa do cérebro, diário e feed em tempo real.", "Abas Erros, Trocas, Canais, Aprendizado, Atualizações e Diário.", "Autocura: fila de envios destravada sozinha, reenvio quando o canal volta, mensagens velhas descartadas.", "Teste de canal de cada grupo (o celular monitor informa quais grupos têm o Responder pronto).", "Trocas no grupo: identifica, grava na escala (com histórico e desfazer) e avisa no grupo.", "Sugestão de cobertura quando o plantão não é assumido (só quem está de folga, regra dos 2 plantões seguidos)."] },
@@ -2524,7 +2523,7 @@ function diario(tipo, texto, nivel) {
   if (vista === "plant" || vista === "diario") v14Feed();
   return e;
 }
-(function () { const d = v14Ler("diario", []); d.forEach(x => { x.novo = false; }); V14.diario = d; V14.aprend.apelidos = v14Ler("apelidos", {}); const a = v14Ler("aprend", null); if (a) Object.assign(V14.aprend, a); V14.atualiz = v14Ler("atualiz", []); V14.proc = new Set(v14Ler("proc", [])); V14.cursor = v14Ler("cursor", 0); V14.lista = v14Ler("erros", []); })();
+(function () { const d = v14Ler("diario", []); d.forEach(x => { x.novo = false; }); V14.diario = d; V14.aprend.apelidos = v14Ler("apelidos", {}); const a = v14Ler("aprend", null); if (a) Object.assign(V14.aprend, a); V14.atualiz = v14Ler("atualiz", []); V14.proc = new Set(v14Ler("proc", [])); V14.vistas = new Set(v14Ler("vistas", [])); V14.cursor = v14Ler("cursor", 0); V14.lista = v14Ler("erros", []); })();
 const _rl14 = registrarLog;
 registrarLog = function (origem, texto, estado, resp) {
   _rl14(origem, texto, estado, resp);
@@ -2723,32 +2722,56 @@ function v14Datas(N, base) {
   lista = lista.filter(n => n <= lim);
   return lista.filter(n => n >= hoje).sort((a, b) => a - b).slice(0, 6);
 }
+// ---------- 1.7: trocas por conjunto de sinais; nenhuma palavra ou frase isolada decide ----------
+const V17_TITULOS = /\b(SR|SRA|SENHOR|SENHORA|SEU|DONA|COLEGA|COLABORADOR|COLABORADORA)\.?\s+/g;
+const V17_GATE = /(NO MEU LUGAR|EM MEU LUGAR|NO LUGAR D|EM LUGAR D|TROCA|TROCAR|TROQUEI|COBRIR|COBRINDO|COBREI|COBERTURA|SUBSTITU|NAO VOU|NAO VAI|NAO IRA|NAO POSSO|NAO CONSIGO|NAO PODE IR|FICARA NO LUGAR|VAI NO LUGAR|IRA NO LUGAR|ASSUMIR O PLANTAO|ASSUMIRA|ASSUMIREI|FOLGA D)/;
+const V17_FALSO = /TROCA(R)? (O|A|DE) (CARRO|CACAMBA|LAMPADA|PNEU|OLEO|SENHA|BATERIA|FECHADURA|CADEADO|MOTORISTA)|TROCOU (O|A|DE) (CARRO|CACAMBA)/;
+const V17_PRES = /\b(EU|VOU|IREI|FICAREI|ASSUMO|ASSUMIREI|ASSUMINDO|CONFIRMANDO|CONFIRMO|PRESENCA|ESTAREI|ESTOU|COBRIREI|COBRINDO|COBREI|SEGUIREI)\b/;
 function v14AnalisarTroca(m) {
   const c = m.conteudo || {}, setor = c.setor_id; if (!setor) return null;
   let N = nrm(c.texto); if (N.length < 14) return null;
   let rem = null; const pf = /^([A-Z][A-Z ]{1,20}): /.exec(N);
   if (pf) { const k = v14AcharColab(pf[1]); if (k) { rem = k.nome; N = N.slice(pf[0].length); } }
   if (!rem) { const k = v14AcharColab(c.nome || c.remetente); if (k) rem = k.nome; }
-  if (!/(NO MEU LUGAR|EM MEU LUGAR|NO LUGAR D|TROCA DE PLANTAO|TROCAR DE PLANTAO|TROCA COM|TROQUEI|NAO VOU|NAO VAI|NAO IRA|NAO POSSO|NAO CONSIGO|ASSUMIR O PLANTAO|ASSUMIRA|VAI COBRIR|IRA COBRIR|VAI NO LUGAR|IRA NO LUGAR|FICARA NO LUGAR|SUBSTITU)/.test(N)) return null;
-  if (/TROCA(R)? (O|A|DE) (CARRO|CACAMBA|LAMPADA|PNEU|OLEO|SENHA|BATERIA|FECHADURA|CADEADO|MOTORISTA)|TROCOU (O|A|DE) (CARRO|CACAMBA)/.test(N) && !/PLANTAO/.test(N)) return null;
+  N = N.replace(V17_TITULOS, "").replace(/\s+/g, " ").trim();
+  if (!V17_GATE.test(N)) return null;
+  if (V17_FALSO.test(N) && !/PLANTAO/.test(N)) return null;
   const nomes = v14Nomes(N), outros = nomes.filter(x => x.nome !== rem);
-  const base = { setor, remetente: rem, texto: String(c.texto || "").replace(/[⁦-⁩‎‏]/g, "").slice(0, 300), em: Number(m.alterado_ms) || Date.now(), datas: v14Datas(N, Number(m.alterado_ms) || Date.now()) };
+  const unico = l => { const u = Array.from(new Set(l.map(x => x.nome))); return u.length === 1 ? u[0] : null; };
+  const baseMs = Number(m.alterado_ms) || Date.now();
+  const base = { setor, remetente: rem, texto: String(c.texto || "").replace(/[⁦-⁩‎‏]/g, "").slice(0, 300), em: baseMs, datas: v14Datas(N, baseMs), N };
   const desc = v14Arrobas(N).filter(a => !v14AcharColab(a));
-  let ausente = null, novo = null, padrao = null;
-  let mm;
-  if (/(NO|EM) MEU LUGAR|NO LUGAR DE MIM/.test(N) && rem) { padrao = "P1"; ausente = rem; const u = Array.from(new Set(outros.map(x => x.nome))); if (u.length === 1) novo = u[0]; }
-  else if ((mm = /\bNO LUGAR (?:DO|DA|DE|DOS)\s+/.exec(N))) {
-    padrao = "P2"; const depois = nomes.find(x => x.pos >= mm.index + mm[0].length - 1 && x.pos <= mm.index + mm[0].length + 2), antes = nomes.filter(x => x.pos < mm.index).pop();
+  let ausente = null, novo = null, padrao = null, mm;
+  if (/(NO|EM) MEU LUGAR|NO LUGAR DE MIM/.test(N) && rem) { padrao = "P1"; ausente = rem; novo = unico(outros); }
+  else if ((mm = /\b(?:NO|EM) LUGAR (?:DO|DA|DE|DOS|DAS)\s+/.exec(N))) {
+    padrao = "P2"; const fim = mm.index + mm[0].length;
+    const depois = nomes.find(x => x.pos >= fim - 1 && x.pos <= fim + 40);
+    const antes = nomes.filter(x => x.pos < mm.index && x.pos >= mm.index - 40 && (!depois || x.nome !== depois.nome)).pop();
     if (depois) ausente = depois.nome;
-    if (antes && antes.nome !== ausente) novo = antes.nome; else if (rem && rem !== ausente && /\b(EU|VOU|IREI|FICAREI|ASSUMO)\b/.test(N.slice(0, mm.index + 3))) novo = rem;
+    if (antes) novo = antes.nome; else if (rem && rem !== ausente) novo = rem;
   }
-  else if (/TROCA (?:DE PLANTAO )?COM|TROQUEI COM|TROCAR (?:DE PLANTAO )?COM|TROCAREI COM/.test(N) && rem) { padrao = "P4"; ausente = rem; const u = Array.from(new Set(outros.map(x => x.nome))); if (u.length === 1) novo = u[0]; }
+  else if (/TROCA (?:DE PLANTAO )?COM|TROQUEI COM|TROCAR (?:DE PLANTAO )?COM|TROCAREI COM/.test(N) && rem) { padrao = "P4"; ausente = rem; novo = unico(outros); }
   else if ((mm = /\b([A-Z]{3,20}) NAO (?:VAI|IRA|PODE IR|CONSEGUE IR|VEM)\b/.exec(N)) && v14AcharColab(mm[1])) {
-    padrao = "P3"; ausente = v14AcharColab(mm[1]).nome; const u = Array.from(new Set(nomes.filter(x => x.nome !== ausente).map(x => x.nome))); if (u.length === 1) novo = u[0];
+    padrao = "P3"; ausente = v14AcharColab(mm[1]).nome; novo = unico(nomes.filter(x => x.nome !== ausente));
   }
-  else if (/NAO (?:VOU|POSSO|CONSIGO)/.test(N) && rem) { padrao = "P3"; ausente = rem; const u = Array.from(new Set(outros.map(x => x.nome))); if (u.length === 1) novo = u[0]; }
-  if (!padrao) return Object.assign(base, { padrao: null, motivo: "Frase de troca que eu ainda não entendo" });
+  else if (/NAO (?:VOU|POSSO|CONSIGO)/.test(N) && rem) { padrao = "P3"; ausente = rem; novo = unico(outros); }
+  else if (/COBRIR|COBRINDO|COBREI|COBERTURA|SUBSTITU|FICARA NO LUGAR|VAI NO LUGAR|IRA NO LUGAR|ASSUMIR O PLANTAO|ASSUMIRA|ASSUMIREI|FOLGA D/.test(N)) {
+    padrao = "P5";
+    if (rem && V17_PRES.test(N)) { novo = rem; ausente = unico(outros); }
+    else if (nomes.length === 2) { novo = nomes[0].nome; ausente = nomes[1].nome; }
+    else if (nomes.length === 1) novo = nomes[0].nome;
+  }
+  if (!padrao) return Object.assign(base, { padrao: null, motivo: "Frase de troca ainda sem classificação; fica no aprendizado" });
   return Object.assign(base, { padrao, ausente, novo, desconhecidos: desc });
+}
+// hora ou periodo citado na mensagem aproxima o plantao (18:00 ~ 19H; "noturno" ~ 19H-07H)
+function v17Periodo(N, rows) {
+  const hs = Array.from(N.matchAll(/\b(\d{1,2})\s*(?:H\b|:\d{2}|\s*HORAS?)/g)).map(x => +x[1]).filter(h => h >= 0 && h <= 24);
+  let r = rows;
+  if (hs.length) { const f = rows.filter(x => hs.some(h => { const d = Math.abs(hIni(x.conteudo.horario) - (h % 24)); return Math.min(d, 24 - d) <= 1; })); if (f.length) r = f; }
+  else if (/NOITE|NOTURNO|MADRUGADA/.test(N)) { const f = rows.filter(x => { const h = hIni(x.conteudo.horario); return h >= 18 || h <= 5; }); if (f.length) r = f; }
+  else if (/\bDIA\b|DIURNO|MANHA|TARDE/.test(N) && !/\bDIA \d/.test(N)) { const f = rows.filter(x => { const h = hIni(x.conteudo.horario); return h >= 6 && h <= 17; }); if (f.length) r = f; }
+  return r;
 }
 async function v14Rows(setor, datas) {
   const out = [];
@@ -2766,30 +2789,31 @@ async function v14Conflito(nome, rows) {
   return "";
 }
 async function v14Decidir(a, m) {
-  const agora = Date.now(), rec = { chave: m.chave, estado: "REVISAR", motivo: "", padrao: a.padrao, remetente: a.remetente, ausente: a.ausente, novo: a.novo, setor_id: a.setor, datas: a.datas, texto: a.texto, em: agora, rows: [] };
+  const agora = Date.now(), N = a.N || "";
+  const rec = { chave: m.chave, estado: "ARQUIVADA", motivo: "", padrao: a.padrao, remetente: a.remetente, ausente: a.ausente, novo: a.novo, setor_id: a.setor, datas: a.datas, texto: a.texto, em: agora, rows: [] };
   if (!a.padrao) { rec.estado = "DUVIDA"; rec.motivo = a.motivo; return rec; }
   if (a.desconhecidos && a.desconhecidos.length) a.desconhecidos.forEach(n => { V14.aprend.desconhecidos[n] = (V14.aprend.desconhecidos[n] || 0) + 1; });
-  if (!a.ausente || !a.novo) { rec.motivo = "Não ficou claro quem sai e quem entra"; return rec; }
-  if (a.ausente === a.novo) { rec.motivo = "Mesmo nome nos dois lados"; return rec; }
-  let datas = a.datas, rows = [];
-  if (!datas.length) {
-    const hoje = numData(agora), cand = await v14Rows(a.setor, [hoje, maisDias(hoje, 1)]);
-    const meus = cand.filter(r => nrm(r.conteudo.escalado) === a.ausente && plFim({ data: Number(r.conteudo.data), horario: r.conteudo.horario }) > agora);
-    if (meus.length !== 1) { rec.motivo = meus.length ? "A mensagem não diz o dia e " + a.ausente + " tem mais de um plantão em seguida" : "A mensagem não diz o dia e não achei plantão de " + a.ausente + " hoje ou amanhã neste setor"; return rec; }
-    rows = meus; rec.datas = [Number(meus[0].conteudo.data)];
-  } else {
-    rows = (await v14Rows(a.setor, datas)).filter(r => nrm(r.conteudo.escalado) === a.ausente);
-    if (!rows.length) { rec.motivo = "Não achei plantão de " + a.ausente + " neste setor nos dias citados (" + datas.map(diaTxt).join(", ") + ")"; return rec; }
-    if (rows.length > datas.length) { rec.motivo = "Há mais de um plantão de " + a.ausente + " no mesmo dia; preciso saber qual"; return rec; }
+  let novo = a.novo || null, ausente = a.ausente || null;
+  if (!novo && a.remetente && a.remetente !== ausente && V17_PRES.test(N)) novo = a.remetente;
+  rec.novo = novo;
+  if (!novo) { rec.motivo = "Não ficou dito quem entra; o plantão é decidido pela prova no grupo (foto, localização, mensagens)"; return rec; }
+  if (ausente && ausente === novo) { rec.motivo = "Mesmo nome nos dois lados; nada a alterar"; return rec; }
+  const hoje = numData(agora), datas = a.datas.length ? a.datas : [hoje, maisDias(hoje, 1)];
+  let rows = (await v14Rows(a.setor, datas)).filter(r => plFim({ data: Number(r.conteudo.data), horario: r.conteudo.horario }) > agora);
+  if (!rows.length) { rec.motivo = "O plantão citado já passou ou não está na escala; o plantão é decidido pela prova no grupo"; return rec; }
+  let alvo = ausente ? rows.filter(r => nrm(r.conteudo.escalado) === ausente) : [];
+  if (alvo.length && alvo.length > datas.length) alvo = v17Periodo(N, alvo);
+  if (!alvo.length) {
+    const outrosPl = rows.filter(r => nrm(r.conteudo.escalado) && nrm(r.conteudo.escalado) !== novo);
+    if (rows.some(r => nrm(r.conteudo.escalado) === novo) && !outrosPl.length) { rec.motivo = novo + " já está na escala desse plantão; nada a alterar"; return rec; }
+    const cand = v17Periodo(N, outrosPl);
+    if (cand.length === 1) { alvo = cand; rec.inferido = true; ausente = nrm(cand[0].conteudo.escalado); }
+    else { rec.motivo = "Há mais de um plantão possível nesse dia; vale a prova no grupo de quem assumir"; return rec; }
   }
-  rows = rows.filter(r => plFim({ data: Number(r.conteudo.data), horario: r.conteudo.horario }) > agora);
-  if (!rows.length) { rec.motivo = "Os plantões citados já passaram"; return rec; }
-  rec.rows = rows.map(r => ({ chave: r.chave, antes: r.conteudo }));
-  const conf = await v14Conflito(a.novo, rows); if (conf) { rec.motivo = a.novo + " já está escalado em " + conf; return rec; }
-  for (const r of rows) { try { const cf = await api("/rest/v1/dados?select=conteudo&tabela=eq.confirmacoes&apagado=eq.false&chave=eq." + encodeURIComponent(r.chave)); if (cf && cf.length) { rec.motivo = "O plantão de " + diaTxt(Number(r.conteudo.data)) + " já tem confirmação registrada"; return rec; } } catch (_) {} }
-  const terceiro = a.remetente && a.remetente !== a.ausente && a.remetente !== a.novo, promovido = (V14.aprend.promovidos[a.padrao] || 0) >= 3 && !(V14.aprend.descartados[a.padrao] || 0);
-  if (!a.remetente) { rec.motivo = "Não identifiquei quem escreveu"; return rec; }
-  if (terceiro && !promovido) { rec.motivo = "Quem avisou (" + a.remetente + ") não é nenhum dos dois; aguardo sua confirmação"; return rec; }
+  if (alvo.length > datas.length) { rec.motivo = "Há mais de um plantão no mesmo dia; vale a prova no grupo de quem assumir"; return rec; }
+  rec.ausente = ausente; rec.rows = alvo.map(r => ({ chave: r.chave, antes: r.conteudo })); rec.datas = alvo.map(r => Number(r.conteudo.data));
+  const conf = await v14Conflito(novo, alvo); if (conf) { rec.motivo = novo + " já está escalado em " + conf + " nesse horário; vale a prova no grupo"; return rec; }
+  for (const r of alvo) { try { const cf = await api("/rest/v1/dados?select=conteudo&tabela=eq.confirmacoes&apagado=eq.false&chave=eq." + encodeURIComponent(r.chave)); if (cf && cf.length) { rec.motivo = "O plantão de " + diaTxt(Number(r.conteudo.data)) + " já tem confirmação por prova; nada a alterar"; return rec; } } catch (_) {} }
   rec.estado = "APLICAR"; return rec;
 }
 function v14FraseTroca(rec, linhas) {
@@ -2809,7 +2833,7 @@ async function v14Aplicar(rec, manual) {
   try {
     const frescas = []; for (const r of rec.rows) {
       const cur = await api("/rest/v1/dados?select=conteudo,alterado_ms&tabela=eq.escala&apagado=eq.false&chave=eq." + encodeURIComponent(r.chave));
-      if (!cur || !cur[0] || nrm(cur[0].conteudo.escalado) !== rec.ausente) { rec.estado = "REVISAR"; rec.motivo = "A escala mudou enquanto eu analisava; confira"; await v14SalvarTroca(rec); return; }
+      if (!cur || !cur[0] || nrm(cur[0].conteudo.escalado) !== rec.ausente) { rec.estado = "ARQUIVADA"; rec.motivo = "A escala já tinha sido alterada por outra via; vale a prova no grupo"; await v14SalvarTroca(rec); return; }
       frescas.push({ chave: r.chave, conteudo: Object.assign({}, cur[0].conteudo, { escalado: rec.novo }), antes: cur[0].conteudo, ts: Math.max(agora, Number(cur[0].alterado_ms) + 1) });
     }
     const desc = "TROCA PELA CENTRAL: " + rec.ausente + " -> " + rec.novo + " (" + nomeSetor(rec.setor_id) + ", " + rec.datas.map(diaTxt).join(", ") + ")";
@@ -2827,7 +2851,7 @@ async function v14Aplicar(rec, manual) {
     registrarLog("auto", "Troca", "CONCLUIDO", rec.novo + " no lugar de " + rec.ausente + " no " + nomeSetor(rec.setor_id));
     falar("Troca registrada: " + rec.novo + " assume o " + nomeSetor(rec.setor_id) + " no lugar de " + rec.ausente + ".");
     Plant.cargaMs = 0; carregarPlant(true).then(() => { if (vista === "plant") desenharPlant(); });
-  } catch (e) { rec.estado = "REVISAR"; rec.motivo = "Não consegui gravar (" + String(e.message).slice(0, 80) + "); use Aplicar na aba Trocas"; registrarErroJs("troca: " + e.message); }
+  } catch (e) { rec.tentativas = (rec.tentativas || 0) + 1; rec.estado = rec.tentativas >= 5 ? "ARQUIVADA" : "TENTAR"; rec.motivo = "Não consegui gravar agora; a Central tenta de novo sozinha"; registrarErroJs("troca: " + e.message); }
   finally { delete V14.ocupado[rec.chave]; }
   v14Aprender();
 }
@@ -2854,29 +2878,50 @@ async function v14CarregarTrocas() {
   if (demo) return;
   try {
     const r = await api("/rest/v1/dados?select=chave,conteudo,alterado_ms&tabela=eq.central_trocas&apagado=eq.false&alterado_ms=gt." + (Date.now() - 20 * 86400000) + "&order=alterado_ms.desc&limit=200");
-    V14.trocas = (r || []).map(x => x.conteudo).filter(Boolean); V14.trocas.forEach(t => V14.proc.add(t.chave));
+    V14.trocas = (r || []).map(x => x.conteudo).filter(Boolean); V14.trocas.forEach(t => V14.proc.add(t.chave)); v17Legado();
   } catch (_) {}
 }
 async function v14TrocasCiclo() {
   if (demo || !sessao) return;
   const agora = Date.now(); await v14Colab(); if (!V14.colab.length) return;
+  for (const t of V14.trocas.filter(x => x.estado === "TENTAR")) { try { await v14Aplicar(t, false); } catch (_) {} }
   if (!V14.cursor) V14.cursor = agora - 3 * 3600000;
   let ms = [];
   try { ms = await api("/rest/v1/dados?select=chave,conteudo,alterado_ms&tabela=eq.msg&alterado_ms=gt." + V14.cursor + "&conteudo-%3E%3Etipo=not.in.(ENVIADO,ENTREGA)&order=alterado_ms.asc&limit=400") || []; } catch (_) { return; }
   let max = V14.cursor;
+  // 1.7: a mesma mensagem chega por mais de uma notificacao; analisa uma vez so, preferindo a copia com remetente reconhecido
+  const grupos = new Map(), novas = [];
   for (const m of ms) {
     max = Math.max(max, Number(m.alterado_ms) || 0);
     if (V14.proc.has(m.chave)) continue; V14.proc.add(m.chave);
+    const c = m.conteudo || {}, k = (c.setor_id || "") + "|" + String(c.instante || "") + "|" + nrm(c.texto).slice(0, 120), conhecido = !!v14AcharColab(c.nome || c.remetente);
+    if (V14.vistas.has(k)) continue;
+    const g = grupos.get(k); if (!g) { grupos.set(k, { m, ok: conhecido }); novas.push(k); } else if (!g.ok && conhecido) grupos.set(k, { m, ok: true });
+  }
+  for (const k of novas) {
+    V14.vistas.add(k); const m = grupos.get(k).m;
     let a = null; try { a = v14AnalisarTroca(m); } catch (e) { registrarErroJs("troca parse: " + e.message); }
     if (!a) continue;
     const rec = await v14Decidir(a, m);
-    if (rec.estado === "DUVIDA") { V14.aprend.duvidas.unshift({ em: rec.em, setor: rec.setor_id, quem: rec.remetente || "?", texto: rec.texto }); V14.aprend.duvidas.length = Math.min(V14.aprend.duvidas.length, 40); diario("APRENDIZADO", "Frase de troca que ainda não entendo (" + nomeSetor(rec.setor_id) + "): “" + rec.texto.slice(0, 120) + "”", "aviso"); v14Aprender(); continue; }
+    if (rec.estado === "DUVIDA") { V14.aprend.duvidas.unshift({ em: rec.em, setor: rec.setor_id, quem: rec.remetente || "?", texto: rec.texto }); V14.aprend.duvidas.length = Math.min(V14.aprend.duvidas.length, 40); diario("APRENDIZADO", "Frase de troca ainda sem classificação (" + nomeSetor(rec.setor_id) + "): “" + rec.texto.slice(0, 120) + "”. O plantão segue decidido pela prova no grupo.", "info"); v14Aprender(); continue; }
     V14.trocas.unshift(rec);
     if (rec.estado === "APLICAR") await v14Aplicar(rec, false);
-    else { await v14SalvarTroca(rec); diario("TROCA", "Troca em dúvida em " + nomeSetor(rec.setor_id) + ": " + rec.motivo + ". Está na aba Trocas.", "aviso"); falar("Tem uma troca de plantão em dúvida no " + nomeSetor(rec.setor_id) + ". Está na aba Trocas."); }
+    else { await v14SalvarTroca(rec); diario("TROCA", "Troca anotada em " + nomeSetor(rec.setor_id) + " sem mexer na escala: " + rec.motivo + ".", "info"); }
   }
-  V14.cursor = max; v14Guardar("cursor", V14.cursor); v14Guardar("proc", Array.from(V14.proc).slice(-600));
+  V14.cursor = max; v14Guardar("cursor", V14.cursor); v14Guardar("proc", Array.from(V14.proc).slice(-600)); v14Guardar("vistas", Array.from(V14.vistas).slice(-600));
   if (V14.trocas.length > 150) V14.trocas.length = 150;
+}
+// 1.7: nenhuma troca fica "em duvida": o que sobrou da versao anterior e reavaliado pelas provas ou arquivado
+async function v17Legado() {
+  if (demo || !sessao) return;
+  for (const t of V14.trocas.filter(x => x.estado === "REVISAR")) {
+    try {
+      const a = v14AnalisarTroca({ chave: t.chave, conteudo: { setor_id: t.setor_id, texto: t.texto, nome: t.remetente }, alterado_ms: Number(t.em) || Date.now() });
+      const r = a ? await v14Decidir(a, { chave: t.chave }) : null;
+      if (r && r.estado === "APLICAR") { Object.assign(t, r); await v14Aplicar(t, false); continue; }
+      t.estado = "ARQUIVADA"; t.motivo = (r && r.motivo) || "Substituída pela leitura por provas da Central 1.7; o plantão vale pela prova no grupo"; await v14SalvarTroca(t);
+    } catch (_) {}
+  }
 }
 
 // ---------- aprendizado e atualizacoes (so avisa nas abas) ----------
@@ -2899,7 +2944,7 @@ function v14AprenderApelidos() {
 // =====================================================================
 // CENTRAL 1.4 - TELAS (ao vivo)
 // =====================================================================
-const V14_VISTAS = { erros: ["vistaErros", "navErros"], trocas: ["vistaTrocas", "navTrocas"], canais: ["vistaCanais", "navCanais"], aprend: ["vistaAprend", "navAprend"], atualiz: ["vistaAtualiz", "navAtualiz"], diario: ["vistaDiario", "navDiario"] };
+const V14_VISTAS = { trocas: ["vistaTrocas", "navTrocas"], canais: ["vistaCanais", "navCanais"], aprend: ["vistaAprend", "navAprend"], atualiz: ["vistaAtualiz", "navAtualiz"], diario: ["vistaDiario", "navDiario"] };
 const V14_ANTIGAS = { plant: ["vistaPlant", "navPlant"], painel: ["vistaPainel", "navPainel"], relatorios: ["vistaRel", "navRel"], voz: ["vistaVoz", "navVoz"] };
 const _mv14 = mudarVista;
 mudarVista = function (v) {
@@ -2914,7 +2959,7 @@ mudarVista = function (v) {
 };
 function v14Desenhar(v) {
   v = v || vista;
-  if (v === "erros") v14DesErros(); else if (v === "trocas") v14DesTrocas(); else if (v === "canais") v14DesCanais(); else if (v === "aprend") v14DesAprend(); else if (v === "atualiz") v14DesAtualiz(); else if (v === "diario") v14DesDiario();
+  if (v === "trocas") v14DesTrocas(); else if (v === "canais") v14DesCanais(); else if (v === "aprend") v14DesAprend(); else if (v === "atualiz") v14DesAtualiz(); else if (v === "diario") v14DesDiario();
 }
 function v14Sel(id) { const r = $(id); if (r) r.textContent = ""; return r; }
 function v14Chip(pai, txt, cls) { const c = v14El(pai, "span", "v14chip " + (cls || ""), txt); return c; }
@@ -2944,7 +2989,7 @@ function v14Tick() {
   set("vbUlt", ult ? "Agora há pouco: " + ult.texto.slice(0, 90) : "Vigiando 24 horas", "vb-i vb-ult");
   const c = document.querySelector("#vivoBarra .pulso"); if (c) c.className = "pulso" + (Voz.ultimoBat && agora - Voz.ultimoBat < 120000 ? "" : " off");
   if (demo && !V14.demoOk) { V14.demoOk = true; v14Demo(); v14Colab(); }
-  const be = $("bdgErros"), bt = $("bdgTrocas"); if (be) { be.textContent = ab; be.className = "bdg" + (ab ? " on" : ""); } const nr = V14.trocas.filter(t => t.estado === "REVISAR").length; if (bt) { bt.textContent = nr; bt.className = "bdg" + (nr ? " on" : ""); }
+  const bt = $("bdgTrocas"); if (bt) { bt.textContent = ""; bt.className = "bdg"; }
   const cd = document.querySelectorAll("[data-cont]"); cd.forEach(x => { const alvo = Number(x.getAttribute("data-cont")); const d = alvo - agora; x.textContent = d > 0 ? fmtT(d) : "agora"; });
 }
 
@@ -2965,10 +3010,10 @@ function desenharPlant() {
   const hero = v14El(raiz, "div", "v14hero " + (abertos.some(a => a.niv === "critico") ? "grave" : abertos.length ? "atencao" : "ok"));
   const hl = v14El(hero, "div", "hl");
   v14El(hl, "div", "hs", abertos.length ? "A Central está resolvendo (" + abertos.length + ")" : "Tudo em ordem");
-  v14El(hl, "div", "hd", abertos.length ? "A Central já está resolvendo. O que ela não resolve sozinha aparece aqui com a causa e o que falta." : "Todos os setores, grupos, celular monitor e sistema vigiados agora.");
+  v14El(hl, "div", "hd", abertos.length ? "A Central já está tratando cada item. Ele sai daqui assim que for resolvido e o registro fica no Diário." : "Todos os setores, grupos, celular monitor e sistema vigiados agora.");
   const nums = v14El(hero, "div", "hn");
   const num = (n, r, cor) => { const d = v14El(nums, "div", "n1"); const b = v14El(d, "b", "", String(n)); if (cor) b.style.color = cor; v14El(d, "span", "", r); };
-  num(emp.length, "setores em plantão"); num(conf.length, "confirmados", "var(--verde)"); num(sem, "sem confirmação", sem ? "var(--vermelho)" : null);
+  num(emp.length, "setores em plantão"); num(conf.length, "confirmados", "var(--verde)"); num(sem, "aguardando prova", sem ? "var(--amarelo)" : null);
   num(deHoje.filter(x => x.confirmado).length + "/" + deHoje.length, "plantões de hoje"); num(resolvidasHoje, "erros resolvidos hoje", "var(--verde)"); num(trocasHoje, "trocas registradas hoje");
   num(V14.fila.hoje, "mensagens na fila hoje");
 
@@ -3033,20 +3078,16 @@ function v14DesErros() {
   else c2.appendChild(tabelaPl(["Quando", "Problema", "Duração", "Como foi resolvido"], res.slice(0, 60).map(e => [v14HojeTxt(e.resolvidoEm), e.texto, fmtT(e.resolvidoEm - e.desde), e.como])));
 }
 function v14DesTrocas() {
-  const r = v14Sel("trRaiz"); if (!r) return; const agora = Date.now();
-  const rev = V14.trocas.filter(t => t.estado === "REVISAR"), apl = V14.trocas.filter(t => t.estado === "APLICADA");
+  const r = v14Sel("trRaiz"); if (!r) return;
+  const apl = V14.trocas.filter(t => t.estado === "APLICADA"), arq = V14.trocas.filter(t => t.estado === "ARQUIVADA" || t.estado === "RESOLVIDA");
   const k = v14El(r, "div", "v14kpis"); const kp = (n, t, c) => { const d = v14El(k, "div", "v14k"); const b = v14El(d, "b", "", String(n)); if (c) b.style.color = c; v14El(d, "span", "", t); };
-  kp(apl.length, "trocas registradas", "var(--verde)"); kp(rev.length, "aguardando sua decisão", rev.length ? "var(--amarelo)" : null); kp(V14.aprend.duvidas.length, "frases que não entendi");
+  kp(apl.length, "trocas registradas na escala", "var(--verde)"); kp(arq.length, "resolvidas pela prova no grupo"); kp(V14.aprend.duvidas.length, "frases em aprendizado");
   const c0 = v14El(r, "div", "v14card"); v14El(c0, "h3", "", "COMO A CENTRAL TRATA AS TROCAS");
-  v14El(c0, "div", "ajuda", "Quando alguém escreve no grupo que não vai e outra pessoa vai, a Central confere o setor, o dia, se o plantão ainda não foi confirmado e se o substituto está de folga. Estando tudo certo, grava na escala (com histórico), avisa no grupo e pode ser desfeito aqui. Se houver dúvida, fica abaixo para você decidir.");
-  const c1 = v14El(r, "div", "v14card"); v14El(c1, "h3", "", "AGUARDANDO DECISÃO");
-  if (!rev.length) v14El(c1, "div", "ajuda", "Nada em dúvida.");
-  rev.forEach(t => { const d = v14El(c1, "div", "v14ac atencao"); const top = v14El(d, "div", "top"); v14Chip(top, "EM DÚVIDA", "atencao"); v14El(top, "span", "tx", (t.ausente || "?") + " → " + (t.novo || "?") + " • " + nomeSetor(t.setor_id) + " • " + (t.datas || []).map(diaTxt).join(", ")); v14El(top, "span", "h", hhmm(t.em)); v14El(d, "div", "passo", "Motivo: " + t.motivo); v14El(d, "div", "passo", "“" + (t.texto || "").slice(0, 200) + "” (" + (t.remetente || "remetente desconhecido") + ")");
-    const bt = v14El(d, "div", "acoes"); if (t.ausente && t.novo && t.rows && t.rows.length) { const b = v14El(bt, "button", "", "APLICAR TROCA"); b.onclick = () => { b.disabled = true; v14Aplicar(t, true).then(() => v14DesTrocas()); }; } const b2 = v14El(bt, "button", "sec", "DESCARTAR"); b2.onclick = () => { v14Descartar(t).then(() => v14DesTrocas()); }; });
+  v14El(c0, "div", "ajuda", "A Central junta vários sinais: a frase, quem escreveu, quem a escala mostra, o dia, a hora e o setor. Quando dá para identificar quem entra e qual plantão, ela grava na escala (com histórico e desfazer) e avisa no grupo. Quando não dá, ela não pergunta nem deixa pendente: o plantão é decidido pela prova no grupo (foto, localização em tempo real e mensagens) e a troca fica anotada aqui.");
   const c2 = v14El(r, "div", "v14card"); v14El(c2, "h3", "", "HISTÓRICO");
-  const hist = V14.trocas.filter(t => t.estado !== "REVISAR");
+  const hist = V14.trocas.filter(t => t.estado !== "REVISAR" && t.estado !== "TENTAR");
   if (!hist.length) v14El(c2, "div", "ajuda", "Nenhuma troca registrada ainda.");
-  hist.slice(0, 40).forEach(t => { const d = v14El(c2, "div", "v14tr"); v14Chip(d, t.estado, t.estado === "APLICADA" ? "ok" : t.estado === "DESFEITA" ? "alerta" : ""); v14El(d, "span", "tx", (t.ausente || "?") + " → " + (t.novo || "?") + " • " + nomeSetor(t.setor_id) + " • " + (t.datas || []).map(diaTxt).join(", ") + " • informado por " + (t.remetente || "?") + " • " + v14HojeTxt(t.aplicadaEm || t.em));
+  hist.slice(0, 40).forEach(t => { const d = v14El(c2, "div", "v14tr"); v14Chip(d, t.estado === "ARQUIVADA" ? "PELA PROVA" : t.estado === "RESOLVIDA" ? "PELA PROVA" : t.estado, t.estado === "APLICADA" ? "ok" : t.estado === "DESFEITA" ? "alerta" : ""); v14El(d, "span", "tx", (t.ausente || "?") + " → " + (t.novo || "?") + " • " + nomeSetor(t.setor_id) + " • " + (t.datas || []).map(diaTxt).join(", ") + " • informado por " + (t.remetente || "?") + " • " + v14HojeTxt(t.aplicadaEm || t.em) + (t.estado !== "APLICADA" && (t.motivo || t.resolvidoPor) ? " • " + (t.resolvidoPor || t.motivo) : ""));
     if (t.estado === "APLICADA") { const b = v14El(d, "button", "sec peq", "DESFAZER"); b.onclick = () => { b.disabled = true; v14Desfazer(t).then(() => v14DesTrocas()); }; } });
 }
 function v14DesCanais() {
@@ -3116,7 +3157,7 @@ function v14Demo() {
   V14.trocas = [{ chave: "d1", estado: "APLICADA", padrao: "P1", remetente: "RODRIGO", ausente: "RODRIGO", novo: "OTELINO", setor_id: "bernardo_monteiro", datas: [numData(a)], aplicadaEm: a - 3600000, em: a - 3700000, rows: [], texto: "" }, { chave: "d2", estado: "REVISAR", padrao: "P4", remetente: "ARTHUR", ausente: "ARTHUR", novo: "ALEXIS", setor_id: "bareto", datas: [numData(a)], motivo: "ALEXIS já está escalado em HOTMART 14H-22H", em: a - 600000, rows: [], texto: "Informando troca de plantão com Sr @ALEXIS dia 07 sábado" }];
   ["Troca registrada: OTELINO assume o BERNARDO MONTEIRO no lugar de RODRIGO.", "Fila destravada: envio para CIDADE JARDIM estava preso há 14 min e voltou para a fila.", "Teste diário de canais: 8 de 9 grupos prontos."].forEach((t, i) => V14.diario.unshift({ em: a - i * 700000, tipo: ["TROCA", "CURA", "CANAL"][i], texto: t, nivel: "info", novo: false }));
 }
-["erros", "trocas", "canais", "aprend", "atualiz", "diario"].forEach(v => { const b = $(V14_VISTAS[v][1]); if (b) b.onclick = () => mudarVista(v); });
+["trocas", "canais", "aprend", "atualiz", "diario"].forEach(v => { const b = $(V14_VISTAS[v][1]); if (b) b.onclick = () => mudarVista(v); });
 
 // ---------- atualizacao automatica da propria Central (quando eu publico uma versao nova) ----------
 async function v14AutoAtualizar() {
