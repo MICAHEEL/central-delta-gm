@@ -1707,7 +1707,7 @@ $("vzTexto").addEventListener("keydown", e => { if (e.key === "Enter") enviarVz(
 // DELTA PRO 1.0 (13/12/2026): painel de PLANTOES igual ao do celular, cerebro de conversa, blindagem e rotina diaria.
 // Tudo gratuito: regras + busca aproximada no proprio navegador. Nada aqui paga servico nem envia mensagem sozinho.
 // =====================================================================
-const VERSAO_CENTRAL = "DELTA PRO 1.8";
+const VERSAO_CENTRAL = "DELTA PRO 1.8.1";
 const NOVIDADES = [
   "Aprendizado 1.8: estudo todos os colaboradores nas mensagens dos grupos: como cada um assume e encerra em cada turno, sinais que usa, horário típico, mudanças de hábito, e uso isso para ler assumir, encerrar e troca. Troca em formato novo (hoje quem está sou eu, amanhã assume fulano) já entra na escala.",
   "Cérebro 1.4: visual novo ao vivo, abas de erros, trocas, canais, aprendizado, atualizações e diário; trocas informadas no grupo são gravadas na escala e avisadas.",
@@ -2499,7 +2499,7 @@ const V14 = {
   atualiz: [], proc: new Set(), cursor: 0, curaHoje: 0, filtro: "TODOS", ini: Date.now(), cicloEm: 0, canalDia: "", salvarAprend: 0, ocupado: {}
 };
 const V14_VERSOES = [
-  { v: "1.8", d: "18/12/2026", t: ["Aba Aprendizado estuda cada colaborador: palavras para assumir e encerrar por turno, por setor, sinais (texto, foto, localização, áudio), horário típico e mudanças de hábito.", "Mede quantas mensagens lê certo (prova de fogo antes de aprender) e mostra as palavras novas do dia.", "Troca de plantão em formato novo (hoje quem está sou eu, amanhã assume fulano) vira troca na escala.", "Lista de frases que não entendi se limpa sozinha."] },
+  { v: "1.8", d: "18/12/2026", t: ["Aba Aprendizado estuda cada colaborador: palavras para assumir e encerrar por turno, por setor, sinais (texto, foto, localização, áudio), horário típico e mudanças de hábito.", "Mede quantas mensagens lê certo (prova de fogo antes de aprender) e mostra as palavras novas do dia.", "Troca de plantão em formato novo (hoje quem está sou eu, amanhã assume fulano) vira troca na escala.", "Lista de frases que não entendi se limpa sozinha.", "1.8.1: grupo sem Responder pronto não aparece mais como alerta na tela principal; fica na aba Canais e no Diário."] },
   { v: "1.7", d: "18/12/2026", t: ["Trocas de plantão lidas por vários sinais (frase, quem escreveu, escala, dia, hora e setor), sem depender de uma palavra: \"confirmando\", \"Sr\", apelidos e mensagens repetidas passam a ser entendidos.", "Nenhuma troca fica em dúvida: ou entra na escala, ou o plantão vale pela prova no grupo (foto, localização em tempo real, mensagens) e a troca fica anotada.", "Aba Erros removida: o que aparece já é tratado na hora, some da tela quando resolve e o registro fica no Diário."] },
   { v: "1.6", d: "17/12/2026", t: ["Precisa de você: a Central lê o que o app confere (escala sem dono, sem sinal de quem está de plantão, fechamento retido por pendência) e fala uma vez, sem vermelho na tela.", "Sem sinal nunca é tratado como falta: só indica o tempo desde o último registro.", "O app avisa o seu celular quando a Central do notebook fica 10 minutos sem sinal, de hora em hora, e quando ela volta."] },
   { v: "1.5", d: "17/12/2026", t: ["Ordens do celular: reiniciar a Central, atualizar a Central e conferir canais (botões no app 2.0.54).", "Guardião do Windows: reabre a Central se o Edge fechar ou travar e inicia junto com o Windows.", "Tela principal sem vermelho de erro: selo azul \"A Central está resolvendo\", erros só na aba Erros e só depois de 5 minutos.", "Frases que não são comando (conversa captada pela voz) não viram erro.", "Grupos com mensagem automática desligada (Ajustes do app) não geram alerta de canal nem fila de envio."] },
@@ -2629,7 +2629,8 @@ coletarAchados = function (agora) {
         const a = plAgora(st.id, agora), p = plProximo(st.id, agora);
         const alvo = a || (p && p.ini - agora < 4 * 3600000 ? p : null); if (!alvo) return;
         const f = "O grupo do " + nomeSetor(st.id) + " ainda não tem canal de escrita pronto na Central. Basta uma pessoa mandar uma mensagem no grupo; ao chegar, a Central volta a escrever sozinha.";
-        A.push({ chave: "canal-pronto|" + st.id, niv: "atencao", fala: f, painel: "Canal do grupo " + nomeSetor(st.id) + " ainda não está pronto (sem Responder)", acao: "" });
+        // 1.8.1: canal sem "Responder" nao e alerta na tela principal (volta sozinho quando alguem escreve no grupo); fica so na aba Canais e no Diario
+        if (!V14.canalAvisado) V14.canalAvisado = {}; const dk = st.id + "|" + numData(agora); if (!V14.canalAvisado[dk]) { V14.canalAvisado[dk] = 1; diario("CANAL", "O grupo do " + nomeSetor(st.id) + " ainda não tem o Responder pronto no celular. Volta sozinho na próxima mensagem do grupo; envios ficam na fila até lá.", "info"); }
       });
     }
   } catch (e) { registrarErroJs("canais: " + (e && e.message)); }
